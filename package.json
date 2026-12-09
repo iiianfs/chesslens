@@ -1,0 +1,36 @@
+{
+  "name": "chesslens",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Analyse your Lichess or Chess.com games with Stockfish in the browser and train on your own mistakes.",
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "lint": "oxlint",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "chess.js": "^1.4.0",
+    "idb-keyval": "^6.3.0",
+    "lucide-react": "^1.89.0",
+    "react": "^19.3.1",
+    "react-chessboard": "^5.12.4",
+    "react-dom": "^19.3.1",
+    "recharts": "^3.11.3",
+    "stockfish": "^19.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "oxlint": "^1.94.0",
+    "typescript": "~7.0.2",
+    "vite": "^8.4.0"
+  },
+  "engines": {
+    "node": ">=20.19"
+  }
+}

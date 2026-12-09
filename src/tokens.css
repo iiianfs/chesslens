@@ -1,0 +1,79 @@
+:root {
+  color-scheme: dark;
+  --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px; --space-4xl: 144px;
+  --text-xs: 0.75rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.2rem; --text-xl: 1.44rem; --text-2xl: 1.728rem; --text-3xl: 2.074rem;
+  --text-display-s: 1.44rem; --text-display: 1.728rem; --text-section: 1.2rem; --text-title: 1rem; --text-lead: 1rem;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in: cubic-bezier(0.7, 0, 0.84, 0); --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms;
+  --color-error: oklch(72% 0.15 27); --color-success: oklch(76% 0.13 150);
+  --container: 1440px; --gutter: 64px; --gap-columns: 32px; --section-gap-s: 120px; --section-gap: 144px; --section-gap-l: 176px;
+  --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
+  --color-paper: oklch(10% 0.009 70); --color-paper-2: oklch(14.5% 0.012 70); --color-paper-3: oklch(6.5% 0.007 75);
+  --color-ink: oklch(94% 0.010 80); --color-ink-2: oklch(84% 0.011 80); --color-muted: oklch(68% 0.012 80); --color-muted-2: oklch(50% 0.010 80);
+  --color-rule: oklch(25% 0.010 78); --color-rule-2: oklch(16% 0.009 78);
+  --color-accent: oklch(72% 0.17 45); --color-accent-ink: oklch(10% 0.02 45); --color-accent-2: oklch(74% 0.12 250); --color-focus: oklch(78% 0.15 45);
+  --font-display: "Switzer", ui-sans-serif, system-ui, sans-serif; --font-body: var(--font-display);
+  --font-outlier: "Geist Mono", ui-monospace, monospace;
+  --radius-card: 14px; --radius-pill: 999px; --radius-ctl: 9px; --radius-sm: 6px; --rule-hair: 1px; --shadow-card: none;
+  --tracking-display: -0.04em; --display-weight: 500;
+}
+/* ChessLens: chess-specific roles, on the Rim scale */
+:root {
+  /* Lichess "brown" board and chessground square marks */
+  --board-light: #f0d9b5;
+  --board-dark: #b58863;
+  --sq-last-move: rgba(155, 199, 0, 0.41);
+  --sq-selected: rgba(20, 85, 30, 0.5);
+  --sq-dest: rgba(20, 85, 30, 0.5);
+  --sq-dest-capture: rgba(20, 85, 0, 0.3);
+  --sq-dest-hover: rgba(20, 85, 30, 0.3);
+  --sq-check: rgba(255, 0, 0, 1);
+  --sq-check-mid: rgba(231, 0, 0, 1);
+  --sq-check-edge: rgba(169, 0, 0, 0);
+  /* chessground brushes */
+  --arrow-green: rgba(21, 120, 27, 0.8);
+  --arrow-red: rgba(136, 32, 32, 0.8);
+  --arrow-blue: rgba(0, 48, 136, 0.8);
+  --arrow-pale-blue: rgba(0, 48, 136, 0.5);
+  --arrow-yellow: rgba(230, 143, 0, 0.8);
+  --piece-white: oklch(94% 0.010 80);
+  --piece-black: oklch(22% 0.010 78);
+
+  --win: oklch(76% 0.13 150);
+  --draw: oklch(68% 0.012 80);
+  --loss: oklch(68% 0.17 25);
+
+  --c-brilliant: oklch(76% 0.12 195);
+  --c-great: oklch(70% 0.13 250);
+  --c-best: oklch(74% 0.16 140);
+  --c-excellent: oklch(78% 0.12 140);
+  --c-good: oklch(72% 0.06 150);
+  --c-book: oklch(68% 0.05 65);
+  --c-inaccuracy: oklch(86% 0.14 95);
+  --c-mistake: oklch(76% 0.15 65);
+  --c-miss: oklch(68% 0.16 15);
+  --c-blunder: oklch(64% 0.20 25);
+  --c-ink: oklch(12% 0.01 78);
+  --color-panel: oklch(12.5% 0.011 70);
+  --color-panel-hover: oklch(15% 0.013 70);
+  --glow-accent: 0 0 0 1px color-mix(in oklab, var(--color-accent) 50%, transparent), 0 8px 28px -8px color-mix(in oklab, var(--color-accent) 55%, transparent);
+  --lift: 0 14px 34px -18px oklch(0% 0 0 / 0.8);
+  --shadow-badge: inset 0 -2px 0 oklch(0% 0 0 / 0.18), 0 1px 2px oklch(0% 0 0 / 0.5);
+  --shadow-badge-board: 0 0 0 2px oklch(100% 0 0 / 0.9), 0 4px 10px oklch(0% 0 0 / 0.45);
+  --shadow-board: 0 0 0 1px var(--color-rule-2), 0 24px 60px -24px oklch(0% 0 0 / 0.9);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  /* names the earlier pages still read */
+  --bg: var(--color-paper);
+  --panel: var(--color-paper);
+  --panel-2: var(--color-paper-2);
+  --panel-3: var(--color-paper-2);
+  --line: var(--color-rule);
+  --line-2: var(--color-rule);
+  --text: var(--color-ink);
+  --muted: var(--color-muted);
+  --faint: var(--color-muted-2);
+  --accent: var(--color-accent);
+  --accent-ink: var(--color-accent-ink);
+  --accent-soft: color-mix(in oklab, var(--color-accent) 14%, transparent);
+}
