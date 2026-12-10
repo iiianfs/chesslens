@@ -1,0 +1,245 @@
+/* Hallmark · redesign: full · genre: modern-minimal · theme: Rim (kept) · shape: app screen · scope: app · v2.0.0
+ * critique: three phases on one shared scale, accuracy set large and errors drawn as bars; the slipped games show their position.
+ * built: the project · redesign: full (data agent) */
+
+/* ---------------- phases: the three phases on one scale ---------------- */
+.ph-phases {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  padding-top: 0;
+}
+.ph-phase {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  padding: var(--space-md) var(--space-xl) var(--space-md) 0;
+  min-width: 0;
+}
+.ph-phase + .ph-phase {
+  border-left: var(--rule-hair) solid var(--color-rule);
+  padding-left: var(--space-xl);
+}
+.ph-phase-h {
+  font-size: var(--text-md);
+  font-weight: 500;
+  color: var(--color-ink);
+  margin: 0;
+  max-width: none;
+}
+.ph-acc {
+  font-size: calc(var(--text-3xl) * 1.25);
+}
+.ph-acc-track {
+  height: 6px;
+}
+.ph-errs {
+  display: grid;
+  gap: var(--space-2xs);
+  margin-top: var(--space-xs);
+}
+.ph-err {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr) 40px;
+  align-items: center;
+  gap: var(--space-xs);
+  font-size: var(--text-xs);
+}
+.ph-err-l {
+  color: var(--color-muted);
+}
+.ph-err-track {
+  height: 8px;
+  background: transparent;
+  border-bottom: var(--rule-hair) solid var(--color-rule-2);
+}
+.ph-err-v {
+  font-family: var(--font-outlier);
+  font-size: var(--text-sm);
+  text-align: right;
+}
+
+/* ---------------- phases: endgames ---------------- */
+.ph-eg {
+  display: grid;
+  grid-template-columns: minmax(0, 220px) minmax(0, 1fr);
+  gap: var(--space-xl);
+  margin-top: var(--space-xl);
+  align-items: start;
+}
+.ph-eg-lead .dz-fig-v {
+  font-size: calc(var(--text-3xl) * 1.25);
+}
+.ph-eg-bars {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-lg);
+}
+.ph-pct {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  min-width: 0;
+}
+.ph-pct-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-xs);
+}
+.ph-pct-v {
+  font-family: var(--font-outlier);
+  font-size: var(--text-2xl);
+  letter-spacing: -0.03em;
+  color: var(--color-ink);
+}
+.ph-table td.num {
+  font-family: var(--font-outlier);
+}
+.ph-type {
+  color: var(--color-ink);
+}
+
+/* ---------------- phases: errors by piece ---------------- */
+.ph-pieces {
+  display: grid;
+  gap: var(--space-sm);
+}
+.ph-piece {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) 52px 5.5rem;
+  align-items: center;
+  gap: var(--space-sm);
+  font-size: var(--text-sm);
+}
+.ph-piece-l {
+  color: var(--color-ink-2);
+}
+.ph-piece-v {
+  font-family: var(--font-outlier);
+  text-align: right;
+  color: var(--color-ink);
+}
+.ph-piece-n {
+  white-space: nowrap;
+  font-family: var(--font-outlier);
+  font-size: var(--text-xs);
+  color: var(--color-muted);
+  text-align: right;
+}
+
+/* ---------------- phases: games that slipped ---------------- */
+.ph-games {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 420px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.ph-game {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-md);
+  width: 100%;
+  padding: var(--space-xs) var(--space-2xs);
+  border: 0;
+  border-bottom: var(--rule-hair) solid var(--color-rule-2);
+  background: transparent;
+  color: var(--color-ink-2);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease-out);
+}
+.ph-game:hover {
+  background: var(--color-paper-2);
+}
+.ph-game:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+.ph-game-board {
+  width: 64px;
+  min-height: 1px;
+}
+.ph-game-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  min-width: 0;
+}
+.ph-game-who {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-width: 0;
+}
+.ph-game-who > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ph-game-who b {
+  font-weight: 500;
+  color: var(--color-ink);
+}
+.ph-game-op {
+  font-size: var(--text-xs);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ph-game-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-2xs);
+  font-family: var(--font-outlier);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
+@media (max-width: 75rem) {
+  .ph-eg {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-lg);
+  }
+}
+@media (max-width: 60rem) {
+  .ph-phases {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ph-phase,
+  .ph-phase + .ph-phase {
+    padding: var(--space-md) 0;
+    border-left: 0;
+  }
+  .ph-phase + .ph-phase {
+    border-top: var(--rule-hair) solid var(--color-rule-2);
+  }
+}
+@media (max-width: 40rem) {
+  .ph-eg-bars {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ph-piece {
+    grid-template-columns: 52px minmax(0, 1fr) 44px 5rem;
+    gap: var(--space-xs);
+  }
+  .ph-game {
+    grid-template-columns: 56px minmax(0, 1fr) auto;
+    gap: var(--space-sm);
+  }
+  .ph-game-board {
+    width: 56px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ph-game {
+    transition: none;
+  }
+}

@@ -334,6 +334,11 @@ export function mainSpeed(games: Game[]): Speed | undefined {
   const counts = groupBy(games, (g) => g.speed)
   let best: Speed | undefined
   let n = 0
-  for (const [k, v] of counts) if (v.length > n) ((best = k as Speed), (n = v.length))
+  for (const [k, v] of counts) {
+    if (v.length > n) {
+      best = k as Speed
+      n = v.length
+    }
+  }
   return best
 }

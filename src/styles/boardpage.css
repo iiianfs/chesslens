@@ -1,0 +1,281 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: Rim · redesign: full · screen: analysis board importer, three sources and a game picker of real final positions · states: idle, loading, error, empty, full */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: E, the importer is a form; the picker carries the chess */
+
+/* ---------------- analysis board page ---------------- */
+.standalone {
+  max-width: var(--container);
+  margin-inline: auto;
+  padding: 0 var(--gutter);
+}
+.importer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  margin-bottom: var(--space-lg);
+}
+.importer > .seg {
+  align-self: flex-start;
+}
+.seg-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  white-space: nowrap;
+}
+.import-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  max-width: 720px;
+}
+.field .field-label {
+  color: var(--color-ink-2);
+  font-weight: 500;
+}
+.field-help {
+  min-height: 1lh;
+  font-size: var(--text-xs);
+  color: var(--color-muted);
+}
+.input.pgn {
+  min-height: 160px;
+  padding: var(--space-sm);
+  font-family: var(--font-outlier);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  resize: vertical;
+}
+
+/* player's games: the search row, then the games as their final positions */
+.bp-player-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+}
+.bp-player-row .input {
+  flex: 1 1 12rem;
+  min-width: 0;
+  max-width: 20rem;
+}
+.pick-list.bp-picks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 26rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-top: var(--rule-hair) solid var(--color-rule);
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-rule) transparent;
+}
+.bp-pick {
+  display: grid;
+  grid-template-columns: 3.5rem 24px minmax(0, 18rem) minmax(0, 1fr) 4.5rem 5rem;
+  grid-template-areas: "thumb res opp opening speed date";
+  align-items: center;
+  gap: var(--space-sm);
+  width: 100%;
+  min-height: 60px;
+  padding: var(--space-xs) var(--space-sm);
+  border: 0;
+  border-bottom: var(--rule-hair) solid var(--color-rule-2);
+  background: transparent;
+  color: var(--color-ink-2);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease-out);
+}
+.bp-pick:hover {
+  background: var(--color-paper-2);
+}
+.bp-pick:active {
+  background: var(--color-panel-hover);
+}
+.bp-pick:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+  transition: none;
+}
+.bp-pick:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.bp-pick.current {
+  background: color-mix(in oklab, var(--color-accent) 12%, transparent);
+  box-shadow: inset 0 0 0 var(--rule-hair) color-mix(in oklab, var(--color-accent) 45%, transparent);
+}
+.bp-thumb {
+  grid-area: thumb;
+  display: block;
+  width: 100%;
+}
+.bp-pick > .res {
+  grid-area: res;
+}
+.bp-opp {
+  grid-area: opp;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bp-name {
+  color: var(--color-ink);
+  font-weight: 500;
+}
+.bp-opening {
+  grid-area: opening;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bp-speed {
+  grid-area: speed;
+}
+.bp-date {
+  grid-area: date;
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* before a game is loaded: the starting position, waiting */
+.bp-empty {
+  display: flex;
+  align-items: center;
+  gap: var(--space-lg);
+  padding: var(--space-lg) 0;
+  border-top: var(--rule-hair) solid var(--color-rule-2);
+}
+.bp-empty-board {
+  display: block;
+  width: 9rem;
+  flex: none;
+  opacity: 0.55;
+}
+.bp-empty .empty {
+  padding: 0;
+  text-align: left;
+}
+
+.link-btn {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--color-ink);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+.link-btn:hover {
+  text-decoration: underline;
+}
+.link-btn:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+.page-head.compact {
+  margin-bottom: var(--space-md);
+}
+.review-title {
+  text-wrap: balance;
+  font-size: var(--text-2xl);
+  color: var(--color-ink);
+  letter-spacing: -0.03em;
+  max-width: none;
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+.board-review {
+  scroll-margin-top: var(--space-md);
+}
+.board-link {
+  display: inline-block;
+  margin-top: var(--space-md);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  text-decoration: underline;
+  text-decoration-color: var(--color-rule);
+}
+.board-link:hover {
+  color: var(--color-ink);
+  text-decoration-color: var(--color-accent);
+}
+
+/* ---------------- phones ---------------- */
+@media (max-width: 40rem) {
+  .importer.panel {
+    padding: var(--space-md);
+  }
+  .importer > .seg {
+    align-self: stretch;
+    display: flex;
+  }
+  .importer > .seg button {
+    flex: 1 1 auto;
+    padding-inline: var(--space-xs);
+  }
+  .bp-player-row .input {
+    flex-basis: 100%;
+    max-width: none;
+    order: 2;
+  }
+  .bp-player-row .btn {
+    order: 3;
+    flex: 1;
+  }
+  .bp-pick {
+    grid-template-columns: 3rem 24px minmax(0, 1fr) auto;
+    grid-template-areas:
+      "thumb res opp date"
+      "thumb res opening speed";
+    gap: var(--space-3xs) var(--space-sm);
+    padding-inline: var(--space-2xs);
+  }
+  .bp-speed {
+    text-align: right;
+    font-size: var(--text-xs);
+  }
+  .bp-opening {
+    font-size: var(--text-xs);
+  }
+  .bp-empty-board {
+    width: 6rem;
+  }
+}
+@media (max-width: 26rem) {
+  .bp-pick {
+    grid-template-columns: 3.5rem 24px minmax(0, 1fr) auto;
+    grid-template-areas:
+      "thumb res opp opp"
+      "thumb res opening opening"
+      "thumb res speed date";
+  }
+  .bp-speed,
+  .bp-date {
+    text-align: left;
+    font-size: var(--text-xs);
+  }
+  .bp-date {
+    text-align: right;
+  }
+  .importer .seg-label svg {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bp-pick {
+    transition: none;
+  }
+}

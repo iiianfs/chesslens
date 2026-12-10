@@ -1,0 +1,197 @@
+/* Hallmark · redesign: full · genre: modern-minimal · theme: Rim (kept) · shape: app screen · scope: app · v2.0.0
+ * critique: the analysis screens were a grid of identical boxes; now each section is a ruled band led by one real figure,
+ * with bars and positions carrying the comparison and colour taken from results and move classes only.
+ * built: the project · redesign: full (data agent: openings, phases, habits) */
+/* Hallmark · waive 26b · no disabled styling · no control on the openings, phases or habits screens is ever disabled or aria-disabled */
+
+/* ---------------- shared by Openings, Phases and Habits (dz-*) ---------------- */
+.dz-sec {
+  border-top: var(--rule-hair) solid var(--color-rule);
+  padding-top: var(--space-md);
+  min-width: 0;
+}
+.dz-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-md);
+}
+.dz-head > div {
+  min-width: 0;
+}
+.dz-h {
+  font-size: var(--text-lg);
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: var(--color-ink);
+  margin: 0;
+  max-width: none;
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+.dz-cap {
+  margin: var(--space-2xs) 0 0;
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+  max-width: 60ch;
+}
+.dz-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-xl) var(--gap-columns);
+  margin-top: var(--space-xl);
+}
+.dz-grid.three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* a figure: the number is the point, the label is quiet */
+.dz-fig {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  min-width: 0;
+}
+.dz-fig-v {
+  font-family: var(--font-outlier);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-3xl);
+  letter-spacing: -0.03em;
+  line-height: 1;
+  color: var(--color-ink);
+}
+.dz-fig-v small {
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+  letter-spacing: 0;
+  margin-left: var(--space-3xs);
+}
+.dz-fig-l {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--color-ink-2);
+}
+.dz-fig-s {
+  font-size: var(--text-xs);
+  color: var(--color-muted);
+}
+.dz-figs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md) var(--space-xl);
+  margin-bottom: var(--space-lg);
+}
+.dz-figs > .dz-fig + .dz-fig {
+  border-left: var(--rule-hair) solid var(--color-rule);
+  padding-left: var(--space-xl);
+}
+
+/* a measured bar: a track and a fill, the width is the value */
+.dz-track {
+  position: relative;
+  height: 10px;
+  background: var(--color-paper-2);
+  overflow: hidden;
+  min-width: 0;
+}
+.dz-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+}
+
+/* tables that turn into stacked rows on a phone */
+.dz-table th button {
+  all: unset;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3xs);
+  cursor: pointer;
+  min-height: 32px;
+  color: inherit;
+}
+.dz-table th button:hover {
+  color: var(--color-ink);
+}
+.dz-table th button:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.dz-table th[aria-sort] {
+  color: var(--color-ink);
+}
+.dz-table .wdl {
+  height: 10px;
+}
+
+.dz-scroll {
+  max-height: 640px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+@media (max-width: 60rem) {
+  .dz-grid,
+  .dz-grid.three {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-xl);
+  }
+  .dz-figs > .dz-fig + .dz-fig {
+    border-left: 0;
+    padding-left: 0;
+  }
+}
+
+@media (max-width: 40rem) {
+  .dz-figs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dz-scroll {
+    max-height: none;
+    overflow: visible;
+  }
+  /* each row: the name on its own line, the measures below it */
+  .dz-table,
+  .dz-table tbody {
+    display: block;
+  }
+  .dz-table thead tr {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-md);
+    border-bottom: var(--rule-hair) solid var(--color-rule);
+  }
+  .dz-table thead th {
+    border: 0;
+    padding: var(--space-2xs) 0;
+  }
+  .dz-table thead th.dz-hide-m {
+    display: none;
+  }
+  .dz-table tbody tr {
+    display: grid;
+    grid-template-columns: 4.25rem minmax(0, 1fr) 5.25rem 2.75rem;
+    align-items: center;
+    gap: var(--space-2xs) var(--space-sm);
+    padding: var(--space-sm) 0;
+    border-bottom: var(--rule-hair) solid var(--color-rule-2);
+  }
+  .dz-table tbody td {
+    border: 0;
+    padding: 0;
+    text-align: left;
+  }
+  .dz-table tbody td.r {
+    text-align: right;
+  }
+  .dz-table tbody td:nth-child(2) {
+    text-align: left;
+  }
+  .dz-table tbody td.dz-name {
+    grid-column: 1 / -1;
+  }
+}

@@ -1,0 +1,167 @@
+/* Hallmark · redesign: full · genre: modern-minimal · theme: Rim (kept) · shape: app screen · scope: app · v2.0.0
+ * critique: the heatmap is the object of the screen; on a phone it turns on its side (hours down, days across) instead of shrinking.
+ * built: the project · redesign: full (data agent) */
+
+/* ---------------- habits: the activity map ---------------- */
+.hm-sec {
+  margin-bottom: var(--space-md);
+}
+.heat {
+  display: grid;
+  grid-template-columns: 40px repeat(24, minmax(0, 1fr));
+  grid-template-rows: auto repeat(7, auto);
+  gap: var(--space-2xs);
+  font-size: var(--text-xs);
+}
+.heat .cell {
+  grid-column: var(--h);
+  grid-row: var(--d);
+  aspect-ratio: 1;
+  border-radius: 2px;
+  min-width: 0;
+  transition: transform var(--dur-micro) var(--ease-out);
+}
+.heat .cell:hover {
+  transform: scale(1.12);
+  outline: 1px solid var(--color-ink);
+  position: relative;
+  z-index: var(--z-raised);
+}
+.heat .lbl {
+  color: var(--color-muted);
+  display: flex;
+  align-items: center;
+  font-family: var(--font-outlier);
+  font-variant-numeric: tabular-nums;
+}
+.heat .lbl.day {
+  grid-column: 1;
+  grid-row: var(--d);
+  font-family: var(--font-body);
+}
+.heat .lbl.hr {
+  grid-row: 1;
+  grid-column: var(--h);
+  justify-content: center;
+  padding-bottom: var(--space-2xs);
+}
+.heat .lbl.hr.minor {
+  visibility: hidden;
+}
+
+.hm-foot {
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+  margin-top: var(--space-sm);
+  padding-left: calc(40px + var(--space-2xs));
+  font-size: var(--text-xs);
+  color: var(--color-muted);
+}
+.hm-legend,
+.hm-read {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+.hm-read b {
+  color: var(--color-ink);
+  font-weight: 500;
+}
+.hm-read .num {
+  font-family: var(--font-outlier);
+}
+.hm-ramp {
+  width: 120px;
+  height: 10px;
+}
+.hm-ramp.vol {
+  background: linear-gradient(to right, color-mix(in oklab, var(--color-accent) 15%, transparent), var(--color-accent));
+}
+.hm-ramp.perf {
+  background: linear-gradient(to right, var(--loss), var(--color-paper-2), var(--win));
+}
+
+/* ---------------- habits: rows of results ---------------- */
+.ac-row {
+  margin-bottom: var(--space-md);
+  min-width: 0;
+}
+.ac-row-top {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-xs);
+  font-size: var(--text-sm);
+  margin-bottom: var(--space-xs);
+  color: var(--color-ink-2);
+}
+.ac-row-top b {
+  font-weight: 500;
+  color: var(--color-ink);
+}
+.ac-pct {
+  font-family: var(--font-outlier);
+  font-size: var(--text-md);
+}
+.ac-n {
+  font-size: var(--text-xs);
+  margin-top: var(--space-2xs);
+}
+.ac-blocks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 var(--space-lg);
+}
+.ac-word {
+  font-family: var(--font-display);
+  letter-spacing: -0.03em;
+}
+
+/* phone: the map turns on its side, hours run down, days across */
+@media (max-width: 40rem) {
+  .heat {
+    grid-template-columns: 28px repeat(7, minmax(0, 1fr));
+    grid-template-rows: auto repeat(24, 18px);
+    gap: var(--space-3xs) var(--space-2xs);
+  }
+  .heat .cell {
+    grid-column: var(--d);
+    grid-row: var(--h);
+    aspect-ratio: auto;
+    height: 100%;
+  }
+  .heat .cell:hover {
+    transform: none;
+  }
+  .heat .lbl.day {
+    grid-row: 1;
+    grid-column: var(--d);
+    justify-content: center;
+    padding-bottom: var(--space-2xs);
+  }
+  .heat .lbl.hr {
+    grid-row: var(--h);
+    grid-column: 1;
+    justify-content: flex-end;
+    padding: 0 var(--space-2xs) 0 0;
+  }
+  .heat .lbl.hr.minor {
+    visibility: visible;
+    color: var(--color-muted-2);
+  }
+  .hm-foot {
+    padding-left: calc(28px + var(--space-2xs));
+  }
+  .ac-blocks {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .heat .cell {
+    transition: none;
+  }
+  .heat .cell:hover {
+    transform: none;
+  }
+}

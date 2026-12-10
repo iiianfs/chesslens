@@ -1,0 +1,37 @@
+/* Hallmark · redesign: full · genre: modern-minimal · theme: Rim (kept) · shape: app screen · scope: app · v2.0.0
+ * critique: Overview led with four identical stat cards and stripe cards; now one figures band on a baseline, then the ranked
+ * costs, each on a real position from the user's games with its own figure set large; Games is an open ruled table that stacks on a phone.
+ * built: the project · redesign: full (overview agent: overview, games) */
+/* ---------------- progress (the import bar) ---------------- */
+.progress {
+  position: relative;
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--color-paper-2);
+  overflow: hidden;
+}
+.progress > div {
+  position: relative;
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  overflow: hidden;
+}
+.progress > div::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--color-ink) 45%, transparent), transparent);
+  transform: translateX(-100%);
+  animation: shimmer 1.6s var(--ease-in-out) infinite;
+}
+@keyframes shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .progress > div::after {
+    animation: none;
+  }
+}

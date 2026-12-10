@@ -1,9 +1,11 @@
 import { ExternalLink, Search } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { accColor, Card, Empty, fmtDate, go, Res, Seg } from '../components/ui'
+import { Empty, Res, Seg } from '../components/ui'
 import { opponent, SPEED_LABEL, userMoves } from '../lib/stats'
 import { useAnalyzed } from '../lib/store'
 import type { AnalyzedGame, Color, Result, Speed } from '../lib/types'
+import '../styles/games.css'
+import { accColor, fmtDate, go } from '../components/helpers'
 
 type ResFilter = 'all' | Result
 type Special = 'none' | 'blown' | 'comeback' | 'blunders'
@@ -35,7 +37,7 @@ export function GamesPage({ filter }: { filter?: string }) {
   }, [ags, res, color, speed, special, q])
 
   return (
-    <>
+    <div className="gm">
       <div className="page-head">
         <div>
           <h1 className="page-title">Games</h1>
@@ -43,18 +45,18 @@ export function GamesPage({ filter }: { filter?: string }) {
         </div>
       </div>
 
-      <Card>
-        <div className="row" style={{ flexWrap: 'wrap', gap: 10, marginBottom: 16 }}>
-          <div className="row" style={{ position: 'relative' }}>
-            <Search size={15} style={{ position: 'absolute', left: 12, color: 'var(--faint)' }} />
-            <input
-              className="input"
-              style={{ paddingLeft: 34, width: 240, height: 36 }}
-              placeholder="Opponent, opening or ECO"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-            />
-          </div>
+      <div className="gm-filters">
+        <label className="gm-search">
+          <Search size={15} aria-hidden="true" />
+          <input
+            className="input"
+            placeholder="Opponent, opening or ECO"
+            aria-label="Search by opponent, opening or ECO"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+          />
+        </label>
+        <div className="gm-seg">
           <Seg
             value={res}
             onChange={setRes}
@@ -65,6 +67,8 @@ export function GamesPage({ filter }: { filter?: string }) {
               { value: 'loss', label: 'Losses' },
             ]}
           />
+        </div>
+        <div className="gm-seg">
           <Seg
             value={color}
             onChange={setColor}
@@ -74,13 +78,17 @@ export function GamesPage({ filter }: { filter?: string }) {
               { value: 'black', label: 'Black' },
             ]}
           />
-          {speeds.length > 1 && (
+        </div>
+        {speeds.length > 1 && (
+          <div className="gm-seg">
             <Seg
               value={speed}
               onChange={setSpeed}
               options={[{ value: 'all' as const, label: 'All' }, ...speeds.map((s) => ({ value: s, label: SPEED_LABEL[s] }))]}
             />
-          )}
+          </div>
+        )}
+        <div className="gm-seg gm-seg-special">
           <Seg
             value={special}
             onChange={setSpecial}
@@ -92,42 +100,42 @@ export function GamesPage({ filter }: { filter?: string }) {
             ]}
           />
         </div>
+      </div>
 
-        {rows.length ? (
-          <div style={{ overflowX: 'auto' }}>
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>Date</th>
-                  <th></th>
-                  <th>Opponent</th>
-                  <th>Opening</th>
-                  <th>Speed</th>
-                  <th className="r">Accuracy</th>
-                  <th className="r">Errors</th>
-                  <th className="r">Moves</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.slice(0, limit).map((a) => (
-                  <GameRow key={a.game.id} a={a} />
-                ))}
-              </tbody>
-            </table>
-            {rows.length > limit && (
-              <div style={{ textAlign: 'center', marginTop: 14 }}>
-                <button className="btn btn-sm" onClick={() => setLimit((l) => l + 100)}>
-                  Show more ({rows.length - limit})
-                </button>
-              </div>
-            )}
-          </div>
-        ) : (
-          <Empty>No games match these filters.</Empty>
-        )}
-      </Card>
-    </>
+      {rows.length ? (
+        <div className="gm-table-wrap">
+          <table className="table gm-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th><span className="visually-hidden">Result</span></th>
+                <th>Opponent</th>
+                <th>Opening</th>
+                <th>Speed</th>
+                <th className="r gm-h-acc">Accuracy</th>
+                <th className="gm-h-errs">Errors</th>
+                <th className="r">Moves</th>
+                <th><span className="visually-hidden">Open on the platform</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.slice(0, limit).map((a) => (
+                <GameRow key={a.game.id} a={a} />
+              ))}
+            </tbody>
+          </table>
+          {rows.length > limit && (
+            <div className="gm-more">
+              <button className="btn btn-sm" onClick={() => setLimit((l) => l + 100)}>
+                Show more ({rows.length - limit})
+              </button>
+            </div>
+          )}
+        </div>
+      ) : (
+        <Empty>No games match these filters.</Empty>
+      )}
+    </div>
   )
 }
 
@@ -138,55 +146,50 @@ function GameRow({ a }: { a: AnalyzedGame }) {
   const bl = um.filter((m) => m.cls === 'blunder').length
   const mi = um.filter((m) => m.cls === 'mistake' || m.cls === 'miss').length
   return (
-    <tr className="clickable" onClick={() => go(`#/game/${g.id}`)}>
-      <td className="muted num" style={{ whiteSpace: 'nowrap' }}>
-        {fmtDate(g.playedAt)}
+    <tr className={`clickable gm-row ${g.result}`} onClick={() => go(`#/game/${g.id}`)}>
+      <td className="gm-date num">{fmtDate(g.playedAt)}</td>
+      <td className="gm-res">
+        <Res r={g.result} />
+        <span className={`piece-dot ${g.userColor}`} title={g.userColor === 'white' ? 'White' : 'Black'} />
       </td>
-      <td>
-        <div className="row" style={{ gap: 8 }}>
-          <Res r={g.result} />
-          <span className={`piece-dot ${g.userColor}`} />
-        </div>
+      <td className="gm-opp">
+        <span className="gm-opp-name">{opp.name}</span> <span className="gm-opp-rating num">{opp.rating}</span>
       </td>
-      <td>
-        <span style={{ fontWeight: 550 }}>{opp.name}</span> <span className="faint num">{opp.rating}</span>
-      </td>
-      <td style={{ maxWidth: 280 }}>
-        <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={g.opening.name}>
-          <span className="faint num" style={{ marginRight: 6 }}>
-            {g.opening.eco}
-          </span>
+      <td className="gm-opening">
+        <div title={g.opening.name}>
+          <span className="gm-eco num">{g.opening.eco}</span>
           {g.opening.name}
         </div>
       </td>
-      <td className="muted">{SPEED_LABEL[g.speed]}</td>
-      <td className="r num">
+      <td className="gm-speed">{SPEED_LABEL[g.speed]}</td>
+      <td className="r num gm-acc">
         {a.analysis ? (
-          <span style={{ color: accColor(a.analysis.userAccuracy), fontWeight: 600 }}>
-            {a.analysis.userAccuracy.toFixed(1)}
-          </span>
+          <span style={{ color: accColor(a.analysis.userAccuracy) }}>{a.analysis.userAccuracy.toFixed(1)}</span>
         ) : (
           <span className="faint">…</span>
         )}
       </td>
-      <td className="r">
+      <td className="r gm-errs">
         {a.analysis && (
-          <div className="row" style={{ justifyContent: 'flex-end', gap: 6 }}>
-            {bl > 0 && <span className="chip" style={{ color: 'var(--c-blunder)' }}>{bl} ??</span>}
-            {mi > 0 && <span className="chip" style={{ color: 'var(--c-mistake)' }}>{mi} ?</span>}
-            {a.analysis.blownWin && <span className="chip" style={{ color: 'var(--c-miss)' }}>blown win</span>}
+          <div className="gm-errs-in">
+            {bl > 0 && <span className="gm-err blunder">{bl} ??</span>}
+            {mi > 0 && <span className="gm-err mistake">{mi} ?</span>}
+            {a.analysis.blownWin && <span className="gm-err miss">blown win</span>}
           </div>
         )}
       </td>
-      <td className="r num muted">{Math.ceil(g.sans.length / 2)}</td>
-      <td className="r">
+      <td className="r num gm-moves">
+        {Math.ceil(g.sans.length / 2)}
+        <span className="gm-unit"> moves</span>
+      </td>
+      <td className="r gm-ext">
         <a
           href={g.url}
           target="_blank"
           rel="noreferrer"
           onClick={(e) => e.stopPropagation()}
-          className="faint"
           title="Open on the platform"
+          aria-label="Open on the platform"
         >
           <ExternalLink size={14} />
         </a>

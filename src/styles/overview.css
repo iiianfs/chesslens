@@ -1,0 +1,356 @@
+/* Hallmark · redesign: full · genre: modern-minimal · theme: Rim (kept) · shape: app screen · scope: app · v2.0.0
+ * critique: Overview led with four identical stat cards and stripe cards; now one figures band on a baseline, then the ranked
+ * costs, each on a real position from the user's games with its own figure set large; Games is an open ruled table that stacks on a phone.
+ * built: the project · redesign: full (overview agent: overview, games) */
+/* ---------------- overview: figures band, ranked costs on real positions, charts, splits ---------------- */
+
+/* figures band: one baseline, scale contrast, hairlines between */
+.ov-figures {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr));
+  grid-template-rows: auto auto auto;
+  column-gap: 0;
+  padding: var(--space-lg) 0;
+  margin-bottom: var(--space-xl);
+  border-block: var(--rule-hair) solid var(--color-rule);
+  background: radial-gradient(
+    120% 140% at 0% 0%,
+    color-mix(in oklab, var(--board-dark) 10%, transparent),
+    transparent 60%
+  );
+}
+.ov-fig {
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  row-gap: var(--space-xs);
+  min-width: 0;
+  padding: 0 var(--space-lg);
+  border-left: var(--rule-hair) solid var(--color-rule-2);
+}
+.ov-fig:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+.ov-fig-label {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--color-muted);
+  align-self: end;
+}
+.ov-fig-value {
+  align-self: last baseline;
+  font-family: var(--font-outlier);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-3xl);
+  letter-spacing: -0.03em;
+  line-height: 1;
+  color: var(--color-ink);
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+.ov-fig-score .ov-fig-value {
+  font-size: calc(var(--text-3xl) * 1.9);
+  letter-spacing: -0.05em;
+}
+.ov-fig-sub {
+  font-size: var(--text-xs);
+  color: var(--color-muted-2);
+  line-height: 1.45;
+}
+.ov-fig-score .ov-fig-sub {
+  display: grid;
+  gap: var(--space-xs);
+  max-width: 22rem;
+}
+.ov-fig-sub b {
+  font-weight: 500;
+}
+.ov-w {
+  color: var(--win);
+}
+.ov-d {
+  color: var(--draw);
+}
+.ov-l {
+  color: var(--loss);
+}
+
+/* section heads: a hairline above, a quiet head */
+.ov-h {
+  font-size: var(--text-lg);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  color: var(--color-ink);
+  margin: 0;
+  max-width: none;
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+.ov-costs > .ov-h,
+.ov-block-head,
+.ov-splits .ov-block > .ov-h {
+  padding-top: var(--space-sm);
+  border-top: var(--rule-hair) solid var(--color-rule);
+  margin-bottom: var(--space-md);
+}
+
+.ov-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  gap: var(--space-xl);
+  margin: var(--space-xl) 0;
+  align-items: start;
+}
+.ov-side {
+  display: grid;
+  gap: var(--space-xl);
+  min-width: 0;
+}
+.ov-block {
+  min-width: 0;
+}
+.ov-block-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-md);
+}
+
+/* the ranked list */
+.ov-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ov-item + .ov-item {
+  border-top: var(--rule-hair) solid var(--color-rule-2);
+}
+.ov-item-in {
+  display: grid;
+  grid-template-columns: 1.5rem 120px minmax(0, 1fr);
+  gap: var(--space-md);
+  align-items: start;
+  padding: var(--space-md) var(--space-sm) var(--space-md) 0;
+  color: inherit;
+  text-decoration: none;
+  border-radius: var(--radius-ctl);
+  transition: background-color var(--dur-micro) var(--ease-out);
+}
+a.ov-item-in:hover {
+  background: var(--color-paper-2);
+}
+a.ov-item-in:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+  transition: none;
+}
+.ov-rank {
+  font-family: var(--font-outlier);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-sm);
+  color: var(--color-muted-2);
+  text-align: right;
+  padding-top: var(--space-3xs);
+}
+.ov-item-object {
+  min-width: 0;
+}
+.ov-pos {
+  margin: 0;
+  transition: transform var(--dur-short) var(--ease-out);
+}
+a.ov-item-in:hover .ov-pos {
+  transform: translateY(-2px);
+}
+.ov-pos figcaption {
+  margin-top: var(--space-2xs);
+  font-family: var(--font-outlier);
+  font-size: var(--text-xs);
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+}
+.ov-item-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+.ov-item-text h3 {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--color-ink);
+  max-width: none;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+.ov-item-text p {
+  margin: var(--space-2xs) 0 0;
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+  max-width: 60ch;
+}
+.ov-item-text .ov-item-tip {
+  margin-top: var(--space-xs);
+  color: var(--color-ink-2);
+}
+.ov-item-figure {
+  flex: none;
+  font-family: var(--font-outlier);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-2xl);
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+.ov-item-figure-solo {
+  display: block;
+  font-size: var(--text-3xl);
+  padding-top: var(--space-3xs);
+}
+.ov-item.bad .ov-item-figure {
+  color: var(--loss);
+}
+.ov-item.warn .ov-item-figure {
+  color: var(--c-inaccuracy);
+}
+.ov-item.good .ov-item-figure {
+  color: var(--win);
+}
+
+/* splits: colour, speed, quality */
+.ov-splits {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-xl);
+}
+.ov-split + .ov-split {
+  margin-top: var(--space-md);
+}
+.ov-split-row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-xs);
+  margin-bottom: var(--space-xs);
+  font-size: var(--text-sm);
+}
+.ov-split-row b {
+  font-weight: 500;
+  color: var(--color-ink);
+}
+.ov-split-row .piece-dot {
+  align-self: center;
+}
+.ov-split-n {
+  color: var(--color-muted-2);
+  font-family: var(--font-outlier);
+  font-variant-numeric: tabular-nums;
+}
+.ov-split-score {
+  font-family: var(--font-outlier);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-lg);
+  color: var(--color-ink);
+}
+.ov-split-acc {
+  width: 4.5rem;
+  text-align: right;
+  font-family: var(--font-outlier);
+  font-variant-numeric: tabular-nums;
+}
+.ov-quality-bar {
+  height: 12px;
+  margin-bottom: var(--space-md);
+}
+.ov-quality-legend {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-xs) var(--space-md);
+  font-size: var(--text-sm);
+}
+.ov-quality-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-width: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ov-pos,
+  .ov-item-in {
+    transition: none;
+  }
+  a.ov-item-in:hover .ov-pos {
+    transform: none;
+  }
+}
+
+/* tablet and down */
+@media (max-width: 75rem) {
+  .ov-main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ov-side {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 60rem) {
+  .ov-figures {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(6, auto);
+    row-gap: var(--space-xs);
+  }
+  .ov-fig-score {
+    grid-column: 1 / -1;
+    padding: 0 0 var(--space-lg);
+    margin-bottom: var(--space-md);
+    border-bottom: var(--rule-hair) solid var(--color-rule-2);
+  }
+  .ov-fig:nth-child(2) {
+    padding-left: 0;
+    border-left: 0;
+  }
+  .ov-splits,
+  .ov-side {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 40rem) {
+  .ov-figures {
+    margin-bottom: var(--space-lg);
+  }
+  .ov-fig {
+    padding: 0 var(--space-sm);
+  }
+  .ov-fig-value {
+    font-size: var(--text-xl);
+  }
+  .ov-fig-score .ov-fig-value {
+    font-size: calc(var(--text-3xl) * 1.6);
+  }
+  .ov-main {
+    margin: var(--space-lg) 0;
+  }
+  .ov-item-in {
+    grid-template-columns: 88px minmax(0, 1fr);
+    gap: var(--space-sm);
+    padding-right: 0;
+  }
+  .ov-rank {
+    display: none;
+  }
+  .ov-item-head {
+    flex-direction: column;
+    gap: var(--space-2xs);
+  }
+  .ov-item-head .ov-item-figure {
+    order: -1;
+    font-size: var(--text-xl);
+  }
+  .ov-item-figure-solo {
+    font-size: var(--text-2xl);
+  }
+}

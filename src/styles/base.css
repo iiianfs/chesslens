@@ -1,0 +1,45 @@
+/* ---------------- base ---------------- */
+html,
+body,
+#root {
+  min-height: 100vh;
+}
+body {
+  color: var(--color-ink-2);
+}
+button,
+input,
+select {
+  color: inherit;
+}
+a {
+  text-decoration: none;
+}
+a:hover {
+  text-decoration: none;
+}
+.num {
+  font-variant-numeric: tabular-nums;
+}
+.measure {
+  font-family: var(--font-outlier);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+.muted {
+  color: var(--color-muted);
+}
+.faint {
+  color: var(--color-muted-2);
+}
+.ink {
+  color: var(--color-ink);
+}
+.best {
+  color: var(--c-best);
+}
+.serif {
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  color: var(--color-ink);
+}

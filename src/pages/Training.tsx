@@ -1,10 +1,12 @@
-import { ArrowLeft, CheckCircle2, CircleAlert, Flame, Lightbulb, Play, RotateCcw } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, CircleAlert, Flame, Lightbulb, Play, RotateCcw, Timer } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { MiniBoard } from '../components/Board'
 import { ClsBadge, Empty } from '../components/ui'
 import { useAnalyzed, useStore } from '../lib/store'
 import {
   buildExercises,
   dueCount,
+  loadSrs,
   modeById,
   modeStats,
   pickSession,
@@ -12,11 +14,41 @@ import {
   recordOutcome,
   type Exercise,
   type Mode,
+  type ModeStat,
   type Outcome,
 } from '../lib/training'
 import { ExercisePlayer } from './Puzzles'
 
 const SESSION = 10
+
+/* ---------------- positions as pictures ---------------- */
+
+/** The position in a set that cost the most, skipping any already shown on this screen. */
+function showcase(items: Exercise[], taken: Set<string>): Exercise | undefined {
+  let pick: Exercise | undefined
+  for (const e of items) if (!taken.has(e.key) && (!pick || e.wcLoss > pick.wcLoss)) pick = e
+  pick ??= items[0]
+  if (pick) taken.add(pick.key)
+  return pick
+}
+
+/** A static board of the position, with the move that was played tinted in its class colour. */
+function Position({ ex, badge = false }: { ex: Exercise; badge?: boolean }) {
+  const from = ex.playedUci.slice(0, 2)
+  const to = ex.playedUci.slice(2, 4)
+  const tone = `--c-${ex.cls}`
+  return (
+    <MiniBoard
+      fen={ex.fen}
+      orientation={ex.color}
+      highlights={{ [from]: tone, [to]: tone }}
+      badge={badge ? { square: to, cls: ex.cls } : undefined}
+      label={`${ex.color === 'white' ? 'White' : 'Black'} to move. You played ${ex.played}.`}
+    />
+  )
+}
+
+const pct = (st: ModeStat) => (st.items.length ? Math.round((st.solved / st.items.length) * 100) : 0)
 
 /* ---------------- hub ---------------- */
 
@@ -29,6 +61,12 @@ export function TrainingHub() {
   const rec = recommended(stats)
   const due = dueCount(exercises)
   const pending = s.status === 'analyzing'
+  // the clock is read once, when the hub mounts, so a render never depends on the current time
+  const [now] = useState(() => Date.now())
+  const dueItems = useMemo(() => {
+    const srs = loadSrs()
+    return exercises.filter((e) => srs[e.key] && srs[e.key].due <= now)
+  }, [exercises, now])
 
   if (!analysed) {
     return (
@@ -45,87 +83,122 @@ export function TrainingHub() {
     )
   }
 
+  // one position per picture: each lead and each mode shows its own costliest position
+  const taken = new Set<string>()
+  const dueEx = due > 0 ? showcase(dueItems, taken) : undefined
+  const recEx = rec ? showcase(rec.items, taken) : undefined
+  const listed = stats.filter((st) => st.mode.id !== 'review')
+  // the recommendation leads the list; modes with nothing to train sink to the end
+  const ordered = [
+    ...listed.filter((st) => st === rec),
+    ...listed.filter((st) => st !== rec && st.items.length > 0),
+    ...listed.filter((st) => st.items.length === 0),
+  ]
+  const shown = new Map(ordered.map((st) => [st.mode.id, showcase(st.items, taken)]))
+
   return (
     <>
       <PageHead
         sub={`${exercises.length} positions from ${analysed} analysed games${pending ? ', with more on the way' : ''}.`}
       />
 
-      <div className="train-lead">
-        {due > 0 && (
-          <a className="panel lead-card" href="#/train/review">
-            <span className="lead-figure measure">{due}</span>
-            <span>
-              <b>Today’s review</b>
-              <span className="muted">Positions you missed that are due again.</span>
-            </span>
-            <span className="btn btn-primary">
-              <Play size={14} /> Review
-            </span>
-          </a>
-        )}
-        {rec && (
-          <a className="panel lead-card" href={`#/train/${rec.mode.id}`}>
-            <span className="lead-figure measure">
-              {rec.costPerGame.toFixed(1)}
-              <small>%</small>
-            </span>
-            <span>
-              <b>Start with: {rec.mode.title.toLowerCase()}</b>
-              <span className="muted">
-                This is where you lose the most: {rec.costPerGame.toFixed(1)}% winning chance per game.
+      {(due > 0 || rec) && (
+        <div className={`tr-lead ${due > 0 && rec ? 'pair' : ''}`}>
+          {due > 0 && (
+            <a className="tr-lead-card main" href="#/train/review">
+              {dueEx && (
+                <span className="tr-lead-board">
+                  <Position ex={dueEx} badge />
+                </span>
+              )}
+              <span className="tr-lead-body">
+                <span className="tr-lead-figure measure">{due}</span>
+                <b>Today’s review</b>
+                <span className="muted">Positions you missed that are due again.</span>
+                <span className="btn btn-primary">
+                  <Play size={14} /> Review
+                </span>
               </span>
-            </span>
-            <span className={`btn ${due > 0 ? '' : 'btn-primary'}`}>
-              <Play size={14} /> Start
-            </span>
-          </a>
-        )}
-      </div>
+            </a>
+          )}
+          {rec && (
+            <a className={`tr-lead-card ${due > 0 ? 'side' : 'main'}`} href={`#/train/${rec.mode.id}`}>
+              {recEx && (
+                <span className="tr-lead-board">
+                  <Position ex={recEx} badge={due === 0} />
+                </span>
+              )}
+              <span className="tr-lead-body">
+                <span className="tr-lead-figure measure">
+                  {rec.costPerGame.toFixed(1)}
+                  <small>%</small>
+                </span>
+                <b>Start with: {rec.mode.title.toLowerCase()}</b>
+                <span className="muted">
+                  This is where you lose the most: {rec.costPerGame.toFixed(1)}% winning chance per game.
+                </span>
+                <span className={`btn ${due > 0 ? '' : 'btn-primary'}`}>
+                  <Play size={14} /> Start
+                </span>
+              </span>
+            </a>
+          )}
+        </div>
+      )}
 
-      <div className="panel flush">
-        <table className="table modes">
-          <thead>
-            <tr>
-              <th>Exercise</th>
-              <th className="r">Positions</th>
-              <th className="r">Mastered</th>
-              <th className="r">Cost per game</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {stats
-              .filter((st) => st.mode.id !== 'review')
-              .map((st) => (
-                <tr key={st.mode.id} className={st.items.length ? '' : 'off'}>
-                  <td>
-                    <div className="mode-name">
-                      {st.mode.title}
-                      {rec?.mode.id === st.mode.id && <span className="chip">Recommended</span>}
-                      {st.mode.timed && <span className="chip">{st.mode.timed}s</span>}
-                    </div>
-                    <div className="mode-desc">{st.mode.desc}</div>
-                  </td>
-                  <td className="r measure">{st.items.length}</td>
-                  <td className="r measure">
-                    {st.items.length ? `${Math.round((st.solved / st.items.length) * 100)}%` : '—'}
-                  </td>
-                  <td className="r measure">{st.mode.rankable && st.items.length ? `${st.costPerGame.toFixed(1)}%` : '—'}</td>
-                  <td className="r">
-                    {st.items.length ? (
-                      <a className="btn btn-sm" href={`#/train/${st.mode.id}`} aria-label={`Start ${st.mode.title}`}>
-                        <Play size={13} /> Start
-                      </a>
-                    ) : (
-                      <span className="faint">No positions</span>
-                    )}
-                  </td>
-                </tr>
-              ))}
-          </tbody>
-        </table>
-      </div>
+      <ul className="tr-modes" aria-label="Exercises">
+        {ordered.map((st) => {
+          const ex = shown.get(st.mode.id)
+          const n = st.items.length
+          return (
+            <li key={st.mode.id} className={`tr-mode ${n ? '' : 'off'} ${st === rec ? 'rec' : ''}`}>
+              <span className="tr-mode-board">{ex ? <Position ex={ex} /> : <span className="tr-board-blank" />}</span>
+              <div className="tr-mode-body">
+                <h2 className="mode-name">
+                  {st.mode.title}
+                  {st.mode.timed && (
+                    <span className="tr-timed measure">
+                      <Timer size={13} aria-hidden="true" />
+                      {st.mode.timed}s
+                    </span>
+                  )}
+                </h2>
+                <p className="mode-desc">{st.mode.desc}</p>
+              </div>
+              <div className="tr-mode-foot">
+                <dl className="tr-figs">
+                  <div>
+                    <dt>Positions</dt>
+                    <dd className="measure">{n}</dd>
+                  </div>
+                  <div>
+                    <dt>Mastered</dt>
+                    <dd className="measure">{n ? `${pct(st)}%` : '—'}</dd>
+                  </div>
+                  <div>
+                    <dt>Cost per game</dt>
+                    <dd className="measure">{st.mode.rankable && n ? `${st.costPerGame.toFixed(1)}%` : '—'}</dd>
+                  </div>
+                </dl>
+                <div className="tr-mode-act">
+                  {n ? (
+                    <a className="btn btn-sm tr-start" href={`#/train/${st.mode.id}`} aria-label={`Start ${st.mode.title}`}>
+                      <Play size={13} /> Start
+                    </a>
+                  ) : (
+                    <span className="faint">No positions</span>
+                  )}
+                </div>
+                {n > 0 && (
+                  <span className="tr-mastery" aria-hidden="true">
+                    <span style={{ transform: `scaleX(${pct(st) / 100})` }} />
+                  </span>
+                )}
+              </div>
+            </li>
+          )
+        })}
+      </ul>
       <p className="faint footnote">
         Each exercise solved first time comes back later (after 1, 3, 7, 14 and 30 days). One you miss comes back today.
       </p>
@@ -159,11 +232,12 @@ export function TrainingSession({ modeId, gameId }: { modeId: string; gameId?: s
   }, [ags, mode, gameId])
 
   // fixed when the round starts, so new analyses do not reshuffle a session in progress
+  const poolEmpty = pool.length === 0
   const list = useMemo(() => {
     if (retryKeys) return pool.filter((e) => retryKeys.includes(e.key))
     return pickSession(pool, SESSION, mode?.id)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [round, mode?.id, gameId, pool.length === 0])
+  }, [round, mode?.id, gameId, poolEmpty])
 
   if (!mode) return <Empty>That exercise does not exist.</Empty>
 
@@ -180,6 +254,8 @@ export function TrainingSession({ modeId, gameId }: { modeId: string; gameId?: s
     />
   )
 }
+
+const OUTCOME_WORD: Record<Outcome, string> = { solved: 'Solved', hint: 'With a hint', failed: 'Missed' }
 
 function Session({
   mode,
@@ -198,7 +274,7 @@ function Session({
   const back = gameId ? `#/game/${gameId}` : '#/train'
 
   const head = (
-    <div className="page-head">
+    <div className="page-head tr-session-head">
       <div>
         <a href={back} className="back-link">
           <ArrowLeft size={14} /> {gameId ? 'Back to the game' : 'Training'}
@@ -207,16 +283,16 @@ function Session({
         <p className="page-sub">{mode.desc}</p>
       </div>
       {list.length > 0 && idx < list.length && (
-        <div className="row">
+        <div className="tr-session-meta">
           {streak >= 2 && (
             <span className="streak" key={streak} aria-label={`${streak} solved in a row`}>
               <Flame size={15} /> {streak} in a row
             </span>
           )}
-        <div className="session-count measure" aria-label="Session progress">
-          {idx + 1}
-          <span className="faint">/{list.length}</span>
-        </div>
+          <div className="session-count measure" aria-label="Session progress">
+            {idx + 1}
+            <span className="faint">/{list.length}</span>
+          </div>
         </div>
       )}
     </div>
@@ -240,65 +316,61 @@ function Session({
     return (
       <>
         {head}
-        <div className="panel">
-          <div className="figures">
-            <div>
-              <span className="figure-value measure">{n('solved')}</span>
-              <span className="figure-label">
-                <CheckCircle2 size={14} /> First time
-              </span>
-            </div>
-            <div>
-              <span className="figure-value measure">{n('hint')}</span>
-              <span className="figure-label">
-                <Lightbulb size={14} /> With a hint
-              </span>
-            </div>
-            <div>
-              <span className="figure-value measure">{n('failed')}</span>
-              <span className="figure-label">
-                <CircleAlert size={14} /> Missed
-              </span>
-            </div>
+        <div className="figures tr-tally">
+          <div className="solved">
+            <span className="figure-value measure">{n('solved')}</span>
+            <span className="figure-label">
+              <CheckCircle2 size={14} /> First time
+            </span>
           </div>
-          <table className="table">
-            <tbody>
-              {list.map((e) => (
-                <tr key={e.key}>
-                  <td className="row">
-                    <ClsBadge cls={e.cls} /> You played {e.played}
-                  </td>
-                  <td>{e.opening}</td>
-                  <td className="r">
-                    <span className={`outcome ${outcomes[e.key] ?? 'failed'}`}>
-                      {outcomes[e.key] === 'solved' ? 'Solved' : outcomes[e.key] === 'hint' ? 'With a hint' : 'Missed'}
-                    </span>
-                  </td>
-                  <td className="r">
-                    <a className="btn btn-sm btn-ghost" href={`#/game/${e.gameId}?ply=${e.ply}`}>
-                      View in the game
-                    </a>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <div className="row actions">
-            {missed.length > 0 && (
-              <button type="button" className="btn btn-primary" onClick={() => onAgain(missed)}>
-                <RotateCcw size={15} /> Redo the {missed.length} unsolved
-              </button>
-            )}
-            {!gameId && (
-              <button type="button" className={`btn ${missed.length ? '' : 'btn-primary'}`} onClick={() => onAgain(null)}>
-                <Play size={15} /> Another round
-              </button>
-            )}
-            <a className="btn btn-ghost" href={back}>
-              {gameId ? 'Back to the game' : 'Pick another exercise'}
-            </a>
+          <div className="hint">
+            <span className="figure-value measure">{n('hint')}</span>
+            <span className="figure-label">
+              <Lightbulb size={14} /> With a hint
+            </span>
+          </div>
+          <div className="failed">
+            <span className="figure-value measure">{n('failed')}</span>
+            <span className="figure-label">
+              <CircleAlert size={14} /> Missed
+            </span>
           </div>
         </div>
+        <div className="row actions tr-again">
+          {missed.length > 0 && (
+            <button type="button" className="btn btn-primary" onClick={() => onAgain(missed)}>
+              <RotateCcw size={15} /> Redo the {missed.length} unsolved
+            </button>
+          )}
+          {!gameId && (
+            <button type="button" className={`btn ${missed.length ? '' : 'btn-primary'}`} onClick={() => onAgain(null)}>
+              <Play size={15} /> Another round
+            </button>
+          )}
+          <a className="btn btn-ghost" href={back}>
+            {gameId ? 'Back to the game' : 'Pick another exercise'}
+          </a>
+        </div>
+        <ul className="tr-results">
+          {list.map((e) => {
+            const o = outcomes[e.key] ?? 'failed'
+            return (
+              <li key={e.key} className={o}>
+                <span className="tr-result-board">
+                  <Position ex={e} />
+                </span>
+                <span className="tr-result-move row">
+                  <ClsBadge cls={e.cls} /> You played {e.played}
+                </span>
+                <span className="tr-result-opening muted">{e.opening}</span>
+                <span className={`outcome ${o}`}>{OUTCOME_WORD[o]}</span>
+                <a className="btn btn-sm btn-ghost tr-result-link" href={`#/game/${e.gameId}?ply=${e.ply}`}>
+                  View in the game
+                </a>
+              </li>
+            )
+          })}
+        </ul>
       </>
     )
   }
@@ -344,9 +416,10 @@ export function TrainingStrip() {
     .filter((st) => st.mode.rankable && st.items.length > 0)
     .sort((a, b) => b.costPerGame - a.costPerGame)
     .slice(0, 4)
+  const taken = new Set<string>()
 
   return (
-    <section className="panel flush strip" aria-labelledby="train-strip-title">
+    <section className="strip" aria-labelledby="train-strip-title">
       <div className="strip-head">
         <h2 id="train-strip-title" className="panel-title">
           Train your mistakes
@@ -358,21 +431,30 @@ export function TrainingStrip() {
       <div className="strip-grid">
         {due > 0 && (
           <a className="strip-item" href="#/train/review">
-            <span className="strip-figure measure">{due}</span>
-            <b>Today’s review</b>
-            <span className="muted">Positions that are due again.</span>
+            <span className="strip-text">
+              <span className="strip-figure measure">{due}</span>
+              <b>Today’s review</b>
+              <span className="muted">Positions that are due again.</span>
+            </span>
           </a>
         )}
-        {top.slice(0, due > 0 ? 3 : 4).map((st, i) => (
-          <a key={st.mode.id} className="strip-item" href={`#/train/${st.mode.id}`}>
-            <span className="strip-figure measure">{st.items.length}</span>
-            <b>
-              {st.mode.title}
-              {i === 0 && <span className="chip">Recommended</span>}
-            </b>
-            <span className="muted">−{st.costPerGame.toFixed(1)}% per game</span>
-          </a>
-        ))}
+        {top.slice(0, due > 0 ? 3 : 4).map((st, i) => {
+          const ex = showcase(st.items, taken)
+          return (
+            <a key={st.mode.id} className={`strip-item ${i === 0 ? 'first' : ''}`} href={`#/train/${st.mode.id}`}>
+              {ex && (
+                <span className="strip-board">
+                  <Position ex={ex} />
+                </span>
+              )}
+              <span className="strip-text">
+                <span className="strip-figure measure">{st.items.length}</span>
+                <b>{st.mode.title}</b>
+                <span className="muted">−{st.costPerGame.toFixed(1)}% per game</span>
+              </span>
+            </a>
+          )
+        })}
       </div>
     </section>
   )

@@ -1,0 +1,224 @@
+/* ---------------- responsive ---------------- */
+@media (max-width: 75rem) {
+  .g4,
+  .g5 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .g3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .g3 > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+  .topbar {
+    padding-inline: var(--space-lg);
+  }
+}
+
+@media (max-width: 60rem) {
+  .app {
+    grid-template-columns: minmax(0, 1fr);
+    /* room for the fixed tab bar and the home indicator */
+    padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px));
+  }
+  .sidebar {
+    display: none;
+  }
+
+  /* bottom tab bar: four destinations and More */
+  .tabbar {
+    display: block;
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: var(--z-sticky-nav);
+    padding: 0 max(var(--space-2xs), env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px)
+      max(var(--space-2xs), env(safe-area-inset-left, 0px));
+    background: var(--color-paper-3);
+    border-top: var(--rule-hair) solid var(--color-rule);
+  }
+  .tab-row {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    height: var(--tabbar-h);
+  }
+  .tab {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2xs);
+    min-width: 0;
+    min-height: 44px;
+    padding: 0 var(--space-3xs);
+    border: 0;
+    background: transparent;
+    color: var(--color-muted);
+    font: inherit;
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.1;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+  }
+  .tab > span {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .tab svg {
+    width: 22px;
+    height: 22px;
+  }
+  .tab:active {
+    transform: scale(var(--press-scale));
+  }
+  .tab:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: -4px;
+    border-radius: var(--radius-ctl);
+  }
+  .tab.active,
+  .tab.open {
+    color: var(--color-ink);
+  }
+  .tab.active svg {
+    color: var(--color-accent);
+  }
+  /* the current tab: a short accent rule on the bar's top edge */
+  .tab.active::before {
+    content: "";
+    position: absolute;
+    top: -1px;
+    left: 50%;
+    width: 28px;
+    height: 2px;
+    transform: translateX(-50%);
+    border-radius: 0 0 2px 2px;
+    background: var(--color-accent);
+  }
+  .tab-more-sheet {
+    position: absolute;
+    right: max(var(--space-xs), env(safe-area-inset-right, 0px));
+    bottom: calc(100% + var(--space-xs));
+    min-width: 220px;
+    padding: var(--space-2xs);
+    border-radius: var(--radius-card);
+    background: var(--color-paper-2);
+    border: var(--rule-hair) solid var(--color-rule);
+    box-shadow: var(--lift);
+  }
+  .tab-more-sheet:not([hidden]) {
+    display: grid;
+  }
+  .sheet-item {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    min-height: 48px;
+    padding: 0 var(--space-sm);
+    border-radius: var(--radius-ctl);
+    color: var(--color-ink-2);
+    font-size: var(--text-md);
+    font-weight: 500;
+  }
+  .sheet-item:hover {
+    background: var(--color-hover);
+  }
+  .sheet-item.active {
+    background: var(--color-select);
+    color: var(--color-ink);
+  }
+  .sheet-item.active svg {
+    color: var(--color-accent);
+  }
+
+  /* top bar: identity left, actions right, analysis status on its own full-width line */
+  .topbar {
+    flex-wrap: wrap;
+    gap: var(--space-xs) var(--space-sm);
+    min-height: 0;
+    padding: max(var(--space-sm), env(safe-area-inset-top, 0px)) var(--space-md) var(--space-sm);
+  }
+  .tb-id {
+    order: 1;
+    flex: 1 1 0;
+  }
+  .tb-actions {
+    order: 2;
+  }
+  .tb-status {
+    order: 3;
+    flex: 1 1 100%;
+  }
+  .tb-status > .btn {
+    flex: none;
+  }
+
+  .g2,
+  .g3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .g3 > :last-child:nth-child(odd) {
+    grid-column: auto;
+  }
+  .span2 {
+    grid-column: auto;
+  }
+  .page {
+    padding: var(--space-lg) var(--space-md) var(--space-xl);
+  }
+  .page-head {
+    margin-bottom: var(--space-lg);
+  }
+  .btn,
+  .seg button {
+    min-height: 44px;
+  }
+  .card,
+  .panel {
+    padding: var(--space-md);
+  }
+  .panel.flush {
+    padding: 0;
+  }
+}
+
+@media (max-width: 40rem) {
+  /* icon-only secondary actions; the label stays for screen readers */
+  .tb-icon-btn {
+    width: 44px;
+    padding: 0;
+  }
+  .tb-icon-btn .tb-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  /* on phones "Train my mistakes" is the Training tab, one thumb away */
+  .tb-train {
+    display: none;
+  }
+  .g5 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .table th,
+  .table td {
+    padding: var(--space-xs);
+  }
+}
+
+@media (max-width: 23rem) {
+  .g4,
+  .g5 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tab {
+    font-size: 10px;
+  }
+}

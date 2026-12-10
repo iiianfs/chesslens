@@ -1,0 +1,159 @@
+/* ---------------- life: motion that marks a change of state ---------------- */
+@media (prefers-reduced-motion: no-preference) {
+  .page > * {
+    animation: rise var(--dur-long) var(--ease-out) both;
+  }
+  .page > :nth-child(2) {
+    animation-delay: 40ms;
+  }
+  .page > :nth-child(3) {
+    animation-delay: 80ms;
+  }
+  .page > :nth-child(4) {
+    animation-delay: 120ms;
+  }
+  .page > :nth-child(n + 5) {
+    animation-delay: 160ms;
+  }
+  .move-card > * {
+    animation: rise var(--dur-short) var(--ease-out) both;
+  }
+  .trainer-board.solved .board-wrap {
+    animation: solved-ring 900ms var(--ease-out);
+  }
+  .trainer-board.missed .board-wrap {
+    animation: shake 380ms var(--ease-out);
+  }
+  .streak {
+    animation: pop var(--dur-long) var(--ease-spring);
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes pop {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+}
+@keyframes solved-ring {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in oklab, var(--color-success) 70%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 18px transparent;
+  }
+}
+@keyframes shake {
+  20% {
+    transform: translateX(-6px);
+  }
+  40% {
+    transform: translateX(5px);
+  }
+  60% {
+    transform: translateX(-3px);
+  }
+  80% {
+    transform: translateX(2px);
+  }
+}
+.streak {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  padding: var(--space-3xs) var(--space-sm);
+  border-radius: var(--radius-pill);
+  background: color-mix(in oklab, var(--color-accent) 18%, transparent);
+  color: var(--color-accent);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+/* game review: the two accuracies, chess.com style */
+.review-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-sm);
+}
+.acc-tile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  padding: var(--space-md);
+  border-radius: var(--radius-card);
+  background: var(--color-panel);
+  border: var(--rule-hair) solid var(--color-rule-2);
+}
+.acc-tile.white {
+  background: color-mix(in oklab, var(--piece-white) 92%, var(--color-accent));
+  color: var(--piece-black);
+}
+.acc-tile .acc-name {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.acc-tile .acc-value {
+  font-family: var(--font-outlier);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-3xl);
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+.acc-tile .acc-label {
+  font-size: var(--text-xs);
+  opacity: 0.7;
+}
+
+/* landing: the demo board narrates three moves */
+.demo-caption {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  margin-top: var(--space-md);
+  min-height: 32px;
+  font-size: var(--text-md);
+  color: var(--color-ink);
+}
+.demo-caption .cls {
+  --cls-size: 28px;
+}
+.demo-dots {
+  display: flex;
+  gap: var(--space-2xs);
+  margin-left: auto;
+}
+.demo-dots button {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+.demo-dots button::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-rule);
+  transition: background-color var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out);
+}
+.demo-dots button.on::before {
+  background: var(--color-accent);
+  transform: scale(1.25);
+}
+.demo-dots button:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 0;
+  border-radius: 50%;
+}

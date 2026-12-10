@@ -13,16 +13,17 @@ import {
   RotateCcw,
   Undo2,
 } from 'lucide-react'
-import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Area, AreaChart, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { Board, squareHighlight, type BoardArrow } from '../components/Board'
-import { accColor, ClsBadge, CLASS_META, CLASS_ORDER, Empty, fmtDate, fmtEval, Res, Seg, tok } from '../components/ui'
+import { Board, MiniBoard, type BoardArrow } from '../components/Board'
+import { ClsBadge, Empty, Res, Seg } from '../components/ui'
 import { buildAnalysis, classify, evaluateGame, isSacrifice, replay, winChance } from '../lib/analysis'
 import { getInteractiveEngine, type EngineResult } from '../lib/engine'
 import { SPEED_LABEL } from '../lib/stats'
 import { useStore } from '../lib/store'
 import { buildExercises, GAME_MODE } from '../lib/training'
 import type { Color, Game, GameAnalysis, MoveClass } from '../lib/types'
+import { CLASS_META, CLASS_ORDER, accColor, fmtDate, fmtEval, squareHighlight, tok, uciToSan } from '../components/helpers'
 
 interface VarMove {
   uci: string
@@ -112,7 +113,11 @@ export function ReviewBoard({
     }
   }, [fen, engineOn])
 
-  useEffect(() => setShowBest(false), [ply])
+  const [bestFor, setBestFor] = useState(ply)
+  if (bestFor !== ply) {
+    setBestFor(ply)
+    setShowBest(false)
+  }
 
   const exitVariation = () => {
     if (variation) setPly(variation.base)
@@ -286,11 +291,44 @@ export function ReviewBoard({
   }
 
   const exerciseCount = analysis && inStore ? buildExercises([{ game, analysis }]).filter(GAME_MODE.filter).length : 0
+  const toMove: Color = fen?.split(' ')[1] === 'b' ? 'black' : 'white'
+
+  // the verdict panel takes the colour of the move it judges
+  const verdictCls: MoveClass | undefined = retry
+    ? retry.status === 'wrong'
+      ? 'blunder'
+      : retry.status === 'correct'
+        ? 'best'
+        : undefined
+    : variation
+      ? varMove?.cls
+      : mainInfo?.cls
+  const verdictStyle = verdictCls ? ({ '--rv-tone': CLASS_META[verdictCls].color } as CSSProperties) : undefined
+
+  // keep the current move in view inside the move list, without scrolling the page
+  const listRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const list = listRef.current
+    const el = list?.querySelector<HTMLElement>('.mv.on')
+    if (!list || !el) return
+    const top = el.offsetTop
+    const bottom = top + el.offsetHeight
+    if (top >= list.scrollTop && bottom <= list.scrollTop + list.clientHeight) return
+    const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    list.scrollTo({ top: Math.max(0, top - list.clientHeight / 2 + el.offsetHeight / 2), behavior: smooth ? 'smooth' : 'auto' })
+  }, [ply, tab, variation, retry])
+
+  const pickPly = (p: number) => {
+    setRetry(null)
+    setVariation(null)
+    setVarIdx(0)
+    setPly(p)
+  }
 
   return (
     <>
-      <div className={`page-head ${heading === 'none' ? 'compact' : ''}`}>
-        <div>
+      <div className={`page-head rv-head ${heading === 'none' ? 'compact' : ''}`}>
+        <div className="rv-head-text">
           {back && (
             <a href={back.href} className="back-link">
               <ArrowLeft size={14} /> {back.label}
@@ -299,7 +337,7 @@ export function ReviewBoard({
           <h1 className={heading === 'none' ? 'review-title' : 'page-title'}>
             {game.white.name} vs {game.black.name}
           </h1>
-          <div className="meta">
+          <div className="meta rv-meta">
             <Res r={game.result} />
             <span>
               {game.opening.eco} {game.opening.name}
@@ -308,7 +346,7 @@ export function ReviewBoard({
             <span>{fmtDate(game.playedAt)}</span>
           </div>
         </div>
-        <div className="row">
+        <div className="row wrap rv-head-actions">
           {exerciseCount > 0 && (
             <a className="btn" href={`#/train/game?game=${encodeURIComponent(game.id)}`}>
               <Dumbbell size={15} /> Train its {exerciseCount} mistakes
@@ -322,246 +360,266 @@ export function ReviewBoard({
         </div>
       </div>
 
-      <div className="analysis">
-        <div className="board-col">
-          <PlayerStrip
-            name={top.name}
-            rating={top.rating}
-            color={topColor}
-            acc={analysis?.accuracy[topColor]}
-            clock={clockAt(topColor)}
-          />
-          <div className="board-row">
-            <EvalBar cp={shownEval?.cp ?? 0} mate={shownEval?.mate} orientation={orientation} />
-            <Board
-              fen={fen}
-              orientation={orientation}
-              arrows={arrows}
-              highlights={highlights}
-              lastMove={lastMove}
-              badge={badge}
-              onMove={onMove}
-              id="analysis"
-            />
-          </div>
-          <PlayerStrip
-            name={bottom.name}
-            rating={bottom.rating}
-            color={orientation}
-            acc={analysis?.accuracy[orientation]}
-            clock={clockAt(orientation)}
-          />
-          <div className="board-controls">
-            <button type="button" className="btn btn-icon" onClick={() => (variation ? setVarIdx(0) : setPly(0))} aria-label="Start" title="Start">
-              <ChevronFirst size={18} />
-            </button>
-            <button type="button" className="btn btn-icon" onClick={() => step(-1)} aria-label="Previous" title="Previous (left arrow)">
-              <ChevronLeft size={18} />
-            </button>
-            <button type="button" className="btn btn-icon" onClick={() => step(1)} aria-label="Next" title="Next (right arrow)">
-              <ChevronRight size={18} />
-            </button>
-            <button
-              type="button"
-              className="btn btn-icon"
-              onClick={() => (variation ? setVarIdx(variation.moves.length) : setPly(fens.length - 1))}
-              aria-label="End"
-              title="End"
-            >
-              <ChevronLast size={18} />
-            </button>
-            <span className="spacer" />
-            <button
-              type="button"
-              className={`btn btn-icon ${engineOn ? 'on' : ''}`}
-              onClick={() => setEngineOn((v) => !v)}
-              aria-pressed={engineOn}
-              aria-label="Engine"
-              title={engineOn ? 'Turn engine off' : 'Turn engine on'}
-            >
-              <Cpu size={17} />
-            </button>
-            <button
-              type="button"
-              className="btn btn-icon"
-              onClick={() => setOrientation((o) => (o === 'white' ? 'black' : 'white'))}
-              aria-label="Flip board"
-              title="Flip board"
-            >
-              <FlipVertical2 size={17} />
-            </button>
-          </div>
-        </div>
-
-        <div className="side">
-          <div className="panel move-card" key={retry ? `r${retry.i}` : variation ? `v${varIdx}` : `m${ply}`}>
-            {retry ? (
-              <RetryCard
-                retry={retry}
-                san={plies[retry.i].san}
-                bestSan={analysis?.evals[retry.i]?.best ? uciToSan(fens[retry.i], analysis.evals[retry.i].best!) : undefined}
-                onAgain={() => setRetry({ i: retry.i, fen: fens[retry.i], status: 'idle' })}
-                onReveal={() => {
-                  setRetry(null)
-                  setPly(retry.i + 1)
-                  setTimeout(() => setShowBest(true), 0)
-                }}
-                onExit={() => setRetry(null)}
+      <div className="rv-frame">
+        <div className="analysis rv">
+          <div className="rv-left">
+            <div className="board-col rv-board">
+              <PlayerStrip
+                name={top.name}
+                rating={top.rating}
+                color={topColor}
+                acc={analysis?.accuracy[topColor]}
+                clock={clockAt(topColor)}
+                toMove={toMove === topColor}
               />
-            ) : variation ? (
-              <div>
-                <div className="row">
-                  {varMove?.cls && <ClsBadge cls={varMove.cls} size={28} />}
-                  <div className="move-head">
-                    {varMove ? (
-                      <>
-                        {varMove.san}{' '}
-                        {varMove.cls ? (
-                          <span style={{ color: CLASS_META[varMove.cls].color }}>{CLASS_META[varMove.cls].label.toLowerCase()}</span>
-                        ) : (
-                          <span className="faint">evaluating</span>
-                        )}
-                      </>
-                    ) : (
-                      'Variation'
-                    )}
-                  </div>
-                  <span className="spacer" />
-                  <span className="measure eval-num">{shownEval ? fmtEval(shownEval.cp, shownEval.mate) : ''}</span>
-                </div>
-                <p className="muted move-explain">
-                  You are exploring a variation from move {Math.floor(variation.base / 2) + 1}. Move pieces to keep trying ideas.
-                </p>
-                <div className="row actions">
-                  <button type="button" className="btn btn-sm" onClick={exitVariation}>
-                    <Undo2 size={14} /> Back to the game
-                  </button>
-                </div>
+              <div className="board-row">
+                <EvalBar cp={shownEval?.cp ?? 0} mate={shownEval?.mate} orientation={orientation} />
+                <Board
+                  fen={fen}
+                  orientation={orientation}
+                  arrows={arrows}
+                  highlights={highlights}
+                  lastMove={lastMove}
+                  badge={badge}
+                  onMove={onMove}
+                  id="analysis"
+                />
               </div>
-            ) : mainMove && mainInfo ? (
-              <div>
-                <div className="row">
-                  <ClsBadge cls={mainInfo.cls} size={28} />
-                  <div className="move-head">
-                    {Math.floor((ply - 1) / 2) + 1}
-                    {mainMove.color === 'white' ? '.' : '...'} {mainMove.san}{' '}
-                    <span style={{ color: CLASS_META[mainInfo.cls].color }}>is {articleFor(mainInfo.cls)}{CLASS_META[mainInfo.cls].label.toLowerCase()}</span>
-                  </div>
-                  <span className="spacer" />
-                  <span className="measure eval-num">{shownEval ? fmtEval(shownEval.cp, shownEval.mate) : ''}</span>
-                </div>
-                <p className="muted move-explain">
-                  {describeMove(mainInfo.cls, mainInfo.wcLoss, mainInfo.missedMate)}
-                  {mainInfo.thinkTime !== undefined && ` You thought for ${mainInfo.thinkTime.toFixed(1)} s.`}
-                </p>
-                {prevBest && mainInfo.wcLoss >= 3 && (
-                  <>
-                    <p className="move-explain">
-                      Best was <b className="best">{uciToSan(fens[ply - 1], prevBest)}</b>
-                    </p>
-                    <div className="row actions">
-                      <button type="button" className={`btn btn-sm ${showBest ? 'on' : ''}`} onClick={() => setShowBest((v) => !v)} aria-pressed={showBest}>
-                        <Eye size={14} /> {showBest ? 'Hide' : 'Show'} best
-                      </button>
-                      {mainInfo.wcLoss >= 10 && (
-                        <button type="button" className="btn btn-sm" onClick={() => startRetry(ply - 1)}>
-                          <RotateCcw size={14} /> Retry
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        className="btn btn-sm btn-ghost"
-                        onClick={() => {
-                          setPly(ply - 1)
-                          setVariation({ base: ply - 1, moves: playUcis(fens[ply - 1], [prevBest]) })
-                          setVarIdx(1)
-                        }}
-                      >
-                        Explore best
-                      </button>
-                    </div>
-                  </>
-                )}
+              <PlayerStrip
+                name={bottom.name}
+                rating={bottom.rating}
+                color={orientation}
+                acc={analysis?.accuracy[orientation]}
+                clock={clockAt(orientation)}
+                toMove={toMove === orientation}
+              />
+              <div className="board-controls">
+                <button type="button" className="btn btn-icon rv-step" onClick={() => (variation ? setVarIdx(0) : setPly(0))} aria-label="Start" title="Start">
+                  <ChevronFirst size={18} />
+                </button>
+                <button type="button" className="btn btn-icon rv-step" onClick={() => step(-1)} aria-label="Previous" title="Previous (left arrow)">
+                  <ChevronLeft size={20} />
+                </button>
+                <button type="button" className="btn btn-icon rv-step" onClick={() => step(1)} aria-label="Next" title="Next (right arrow)">
+                  <ChevronRight size={20} />
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-icon rv-step"
+                  onClick={() => (variation ? setVarIdx(variation.moves.length) : setPly(fens.length - 1))}
+                  aria-label="End"
+                  title="End"
+                >
+                  <ChevronLast size={18} />
+                </button>
+                <span className="spacer" />
+                <button
+                  type="button"
+                  className={`btn btn-icon ${engineOn ? 'on' : ''}`}
+                  onClick={() => setEngineOn((v) => !v)}
+                  aria-pressed={engineOn}
+                  aria-label="Engine"
+                  title={engineOn ? 'Turn engine off' : 'Turn engine on'}
+                >
+                  <Cpu size={17} />
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-icon"
+                  onClick={() => setOrientation((o) => (o === 'white' ? 'black' : 'white'))}
+                  aria-label="Flip board"
+                  title="Flip board"
+                >
+                  <FlipVertical2 size={17} />
+                </button>
               </div>
-            ) : (
-              <p className="muted">
-                {analysis
-                  ? 'Use the arrow keys to step through the game, or move a piece to explore.'
-                  : 'Analysing this game.'}
-              </p>
+            </div>
+
+            {analysis && (
+              <EvalGraph
+                analysis={analysis}
+                ply={variation ? variation.base : ply}
+                onPick={(p) => {
+                  setVariation(null)
+                  setRetry(null)
+                  setPly(p)
+                }}
+              />
             )}
           </div>
 
-          {engineOn && (
-            <EngineLines fen={fen} result={liveHere} onPlay={(ucis) => !retry && pushMoves(ucis)} />
-          )}
-
-          <Seg
-            value={tab}
-            onChange={setTab}
-            options={[
-              { value: 'moves', label: 'Moves' },
-              { value: 'summary', label: 'Summary' },
-            ]}
-          />
-
-          {tab === 'moves' ? (
-            <>
-              <div className="panel flush">
-                <div className="movelist">
-                  {Array.from({ length: Math.ceil(plies.length / 2) }, (_, i) => (
-                    <MoveRow
-                      key={i}
-                      i={i}
-                      sans={plies.map((p) => p.san)}
-                      analysis={analysis}
-                      ply={variation || retry ? -1 : ply}
-                      onPick={(p) => {
-                        setRetry(null)
-                        setVariation(null)
-                        setVarIdx(0)
-                        setPly(p)
-                      }}
-                    />
-                  ))}
+          <div className="rv-right">
+            <section
+              className={`panel move-card rv-verdict ${verdictCls ? 'toned' : ''}`}
+              style={verdictStyle}
+              aria-live="polite"
+              key={retry ? `r${retry.i}` : variation ? `v${varIdx}` : `m${ply}`}
+            >
+              {retry ? (
+                <RetryCard
+                  retry={retry}
+                  san={plies[retry.i].san}
+                  bestSan={analysis?.evals[retry.i]?.best ? uciToSan(fens[retry.i], analysis.evals[retry.i].best!) : undefined}
+                  onAgain={() => setRetry({ i: retry.i, fen: fens[retry.i], status: 'idle' })}
+                  onReveal={() => {
+                    setRetry(null)
+                    setPly(retry.i + 1)
+                    setTimeout(() => setShowBest(true), 0)
+                  }}
+                  onExit={() => setRetry(null)}
+                />
+              ) : variation ? (
+                <div>
+                  <div className="rv-verdict-head">
+                    {varMove?.cls && <ClsBadge cls={varMove.cls} size={36} />}
+                    <div className="move-head">
+                      {varMove ? (
+                        <>
+                          {varMove.san}{' '}
+                          {varMove.cls ? (
+                            <span style={{ color: CLASS_META[varMove.cls].color }}>{CLASS_META[varMove.cls].label.toLowerCase()}</span>
+                          ) : (
+                            <span className="faint">evaluating</span>
+                          )}
+                        </>
+                      ) : (
+                        'Variation'
+                      )}
+                    </div>
+                    <span className="measure eval-num">{shownEval ? fmtEval(shownEval.cp, shownEval.mate) : ''}</span>
+                  </div>
+                  <p className="muted move-explain">
+                    You are exploring a variation from move {Math.floor(variation.base / 2) + 1}. Move pieces to keep trying ideas.
+                  </p>
+                  <div className="row actions">
+                    <button type="button" className="btn btn-sm" onClick={exitVariation}>
+                      <Undo2 size={14} /> Back to the game
+                    </button>
+                  </div>
                 </div>
-                {variation && (
-                  <div className="var-line">
-                    <span className="faint">Variation</span>
-                    {variation.moves.map((m, i) => (
-                      <button
-                        type="button"
+              ) : mainMove && mainInfo ? (
+                <div>
+                  <div className="rv-verdict-head">
+                    <ClsBadge cls={mainInfo.cls} size={36} />
+                    <div className="move-head">
+                      <span className="measure rv-move-no">
+                        {Math.floor((ply - 1) / 2) + 1}
+                        {mainMove.color === 'white' ? '.' : '...'}
+                      </span>{' '}
+                      {mainMove.san}{' '}
+                      <span style={{ color: CLASS_META[mainInfo.cls].color }}>is {articleFor(mainInfo.cls)}{CLASS_META[mainInfo.cls].label.toLowerCase()}</span>
+                    </div>
+                    <span className="measure eval-num">{shownEval ? fmtEval(shownEval.cp, shownEval.mate) : ''}</span>
+                  </div>
+                  <p className="muted move-explain">
+                    {describeMove(mainInfo.cls, mainInfo.wcLoss, mainInfo.missedMate)}
+                    {mainInfo.thinkTime !== undefined && ` You thought for ${mainInfo.thinkTime.toFixed(1)} s.`}
+                  </p>
+                  {prevBest && mainInfo.wcLoss >= 3 && (
+                    <>
+                      <p className="move-explain rv-best-line">
+                        Best was <b className="best measure">{uciToSan(fens[ply - 1], prevBest)}</b>
+                      </p>
+                      <div className="row actions">
+                        <button type="button" className={`btn btn-sm ${showBest ? 'on' : ''}`} onClick={() => setShowBest((v) => !v)} aria-pressed={showBest}>
+                          <Eye size={14} /> {showBest ? 'Hide' : 'Show'} best
+                        </button>
+                        {mainInfo.wcLoss >= 10 && (
+                          <button type="button" className="btn btn-sm" onClick={() => startRetry(ply - 1)}>
+                            <RotateCcw size={14} /> Retry
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-ghost"
+                          onClick={() => {
+                            setPly(ply - 1)
+                            setVariation({ base: ply - 1, moves: playUcis(fens[ply - 1], [prevBest]) })
+                            setVarIdx(1)
+                          }}
+                        >
+                          Explore best
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </div>
+              ) : (
+                <p className="muted rv-idle">
+                  {analysis
+                    ? 'Use the arrow keys to step through the game, or move a piece to explore.'
+                    : 'Analysing this game.'}
+                </p>
+              )}
+            </section>
+
+            {engineOn && (
+              <EngineLines fen={fen} result={liveHere} onPlay={(ucis) => !retry && pushMoves(ucis)} />
+            )}
+
+            <section className="panel flush rv-moves" aria-label="Moves and summary">
+              <div className="rv-tabs">
+                <Seg
+                  value={tab}
+                  onChange={setTab}
+                  options={[
+                    { value: 'moves', label: 'Moves' },
+                    { value: 'summary', label: 'Summary' },
+                  ]}
+                />
+              </div>
+
+              {tab === 'moves' ? (
+                <>
+                  <div className="movelist" ref={listRef}>
+                    {Array.from({ length: Math.ceil(plies.length / 2) }, (_, i) => (
+                      <MoveRow
                         key={i}
-                        className={`var-mv ${varIdx === i + 1 ? 'on' : ''}`}
-                        onClick={() => setVarIdx(i + 1)}
-                      >
-                        {m.san}
-                        {m.cls && notable(m.cls) && <ClsBadge cls={m.cls} size={16} />}
-                      </button>
+                        i={i}
+                        sans={plies.map((p) => p.san)}
+                        analysis={analysis}
+                        ply={variation || retry ? -1 : ply}
+                        onPick={pickPly}
+                      />
                     ))}
                   </div>
-                )}
-              </div>
-              {analysis && <EvalGraph analysis={analysis} ply={variation ? variation.base : ply} onPick={(p) => { setVariation(null); setRetry(null); setPly(p) }} />}
-            </>
-          ) : analysis ? (
-            <Summary
-              analysis={analysis}
-              white={game.white.name}
-              black={game.black.name}
-              sans={plies.map((p) => p.san)}
-              onPick={(p) => {
-                setTab('moves')
-                setVariation(null)
-                setRetry(null)
-                setPly(p)
-              }}
-            />
-          ) : (
-            <div className="panel">
-              <p className="muted">Analysing this game.</p>
-            </div>
-          )}
+                  {variation && (
+                    <div className="var-line">
+                      <span className="faint">Variation</span>
+                      {variation.moves.map((m, i) => (
+                        <button
+                          type="button"
+                          key={i}
+                          className={`var-mv ${varIdx === i + 1 ? 'on' : ''}`}
+                          onClick={() => setVarIdx(i + 1)}
+                        >
+                          {m.san}
+                          {m.cls && notable(m.cls) && <ClsBadge cls={m.cls} size={16} />}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </>
+              ) : analysis ? (
+                <Summary
+                  analysis={analysis}
+                  white={game.white.name}
+                  black={game.black.name}
+                  sans={plies.map((p) => p.san)}
+                  fens={fens}
+                  orientation={orientation}
+                  onPick={(p) => {
+                    setTab('moves')
+                    setVariation(null)
+                    setRetry(null)
+                    setPly(p)
+                  }}
+                />
+              ) : (
+                <p className="muted rv-pad">Analysing this game.</p>
+              )}
+            </section>
+          </div>
         </div>
       </div>
     </>
@@ -587,7 +645,10 @@ function RetryCard({
 }) {
   return (
     <div>
-      <div className="move-head">Retry the move</div>
+      <div className="rv-verdict-head">
+        <RotateCcw size={22} aria-hidden="true" className="rv-retry-icon" />
+        <div className="move-head">Retry the move</div>
+      </div>
       <p className="muted move-explain">
         In the game you played <b className="ink">{san}</b>. Find something better on the board.
       </p>
@@ -633,7 +694,7 @@ function EngineLines({ fen, result, onPlay }: { fen: string; result: EngineResul
   }, [result, fen])
 
   return (
-    <div className="panel flush engine">
+    <section className="panel flush engine rv-engine" aria-label="Engine lines">
       <div className="engine-head">
         <span>Stockfish 19</span>
         <span className="faint measure">{result ? `depth ${result.depth}` : 'thinking'}</span>
@@ -651,7 +712,7 @@ function EngineLines({ fen, result, onPlay }: { fen: string; result: EngineResul
           </span>
         </div>
       ))}
-    </div>
+    </section>
   )
 }
 
@@ -669,22 +730,29 @@ function MoveRow({
   onPick: (p: number) => void
 }) {
   const cell = (idx: number) => {
-    if (idx >= sans.length) return <div className="mv" />
+    if (idx >= sans.length) return <span className="mv empty" />
     const m = analysis?.moves[idx]
     const show = m && notable(m.cls)
+    const on = ply === idx + 1
     return (
-      <button type="button" className={`mv ${ply === idx + 1 ? 'on' : ''}`} onClick={() => onPick(idx + 1)}>
-        {m && show ? <ClsBadge cls={m.cls} size={20} /> : <span className="cls-slot" aria-hidden="true" />}
-        <span style={show ? { color: CLASS_META[m.cls].color } : undefined}>{sans[idx]}</span>
+      <button
+        type="button"
+        className={`mv ${on ? 'on' : ''}`}
+        aria-current={on ? 'step' : undefined}
+        onClick={() => onPick(idx + 1)}
+        style={show ? ({ '--mv-tone': CLASS_META[m.cls].color } as CSSProperties) : undefined}
+      >
+        <span className="mv-san">{sans[idx]}</span>
+        {m && show && <ClsBadge cls={m.cls} size={16} />}
       </button>
     )
   }
   return (
-    <>
-      <div className="no measure">{i + 1}</div>
+    <div className="mv-pair">
+      <span className="no measure">{i + 1}</span>
       {cell(i * 2)}
       {cell(i * 2 + 1)}
-    </>
+    </div>
   )
 }
 
@@ -694,7 +762,21 @@ const fmtClock = (sec: number) => {
   return m >= 60 ? `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}:${String(s).padStart(2, '0')}` : `${m}:${String(s).padStart(2, '0')}`
 }
 
-function PlayerStrip({ name, rating, color, acc, clock }: { name: string; rating: number; color: Color; acc?: number; clock?: number }) {
+function PlayerStrip({
+  name,
+  rating,
+  color,
+  acc,
+  clock,
+  toMove,
+}: {
+  name: string
+  rating: number
+  color: Color
+  acc?: number
+  clock?: number
+  toMove?: boolean
+}) {
   return (
     <div className="player-strip">
       <span className={`piece-dot ${color}`} />
@@ -702,11 +784,11 @@ function PlayerStrip({ name, rating, color, acc, clock }: { name: string; rating
       <span className="faint measure">{rating}</span>
       <span className="spacer" />
       {acc !== undefined && acc > 0 && (
-        <span className="measure" style={{ color: accColor(acc) }} title="Accuracy">
+        <span className="measure rv-acc-small" style={{ color: accColor(acc) }} title="Accuracy">
           {acc.toFixed(1)}%
         </span>
       )}
-      {clock !== undefined && <span className="clock measure">{fmtClock(clock)}</span>}
+      {clock !== undefined && <span className={`clock measure ${color} ${toMove ? 'to-move' : ''}`}>{fmtClock(clock)}</span>}
     </div>
   )
 }
@@ -726,6 +808,8 @@ function EvalBar({ cp, mate, orientation }: { cp: number; mate?: number; orienta
   )
 }
 
+const MARKED: MoveClass[] = ['brilliant', 'great', 'inaccuracy', 'mistake', 'miss', 'blunder']
+
 function EvalGraph({ analysis, ply, onPick }: { analysis: GameAnalysis; ply: number; onPick: (p: number) => void }) {
   const data = analysis.evals.map((e, i) => ({
     i,
@@ -734,14 +818,15 @@ function EvalGraph({ analysis, ply, onPick }: { analysis: GameAnalysis; ply: num
     mate: e.mate,
     cls: i > 0 ? analysis.moves[i - 1]?.cls : undefined,
   }))
-  const marks = data.filter((d) => d.cls && ['brilliant', 'great', 'blunder', 'mistake', 'miss'].includes(d.cls))
-  const ink = tok('--color-ink-2')
+  const marks = data.filter((d) => d.cls && MARKED.includes(d.cls))
+  const ink = tok('--piece-white')
+  const here = data[Math.min(ply, data.length - 1)]
   return (
-    <div className="panel flush graph">
-      <ResponsiveContainer width="100%" height={120}>
+    <div className="panel flush graph rv-graph" role="img" aria-label="Evaluation over the game">
+      <ResponsiveContainer width="100%" height={112}>
         <AreaChart
           data={data}
-          margin={{ top: 6, right: 0, left: 0, bottom: 6 }}
+          margin={{ top: 8, right: 4, left: 4, bottom: 8 }}
           onClick={(st) => {
             const idx = st?.activeTooltipIndex
             if (idx !== undefined && idx !== null) onPick(Number(idx))
@@ -757,10 +842,11 @@ function EvalGraph({ analysis, ply, onPick }: { analysis: GameAnalysis; ply: num
               active && payload?.[0] ? <div className="tt measure">{fmtEval(payload[0].payload.cp, payload[0].payload.mate)}</div> : null
             }
           />
-          <Area type="monotone" dataKey="v" stroke={ink} strokeWidth={1} fill={ink} fillOpacity={0.85} baseValue={-8} isAnimationActive={false} />
+          <Area type="monotone" dataKey="v" stroke={ink} strokeWidth={1} fill={ink} fillOpacity={0.88} baseValue={-8} isAnimationActive={false} />
           {marks.map((m) => (
-            <ReferenceDot key={m.i} x={m.i} y={m.v} r={3.5} fill={tok(`--c-${m.cls}`)} stroke={tok('--color-paper')} strokeWidth={1} />
+            <ReferenceDot key={m.i} x={m.i} y={m.v} r={m.cls === 'inaccuracy' ? 3 : 4} fill={tok(`--c-${m.cls}`)} stroke={tok('--piece-black')} strokeWidth={1.5} />
           ))}
+          {here && <ReferenceDot x={here.i} y={here.v} r={4.5} fill={tok('--color-accent')} stroke={tok('--piece-black')} strokeWidth={2} />}
         </AreaChart>
       </ResponsiveContainer>
     </div>
@@ -772,77 +858,101 @@ function Summary({
   white,
   black,
   sans,
+  fens,
+  orientation,
   onPick,
 }: {
   analysis: GameAnalysis
   white: string
   black: string
   sans: string[]
+  fens: string[]
+  orientation: Color
   onPick: (p: number) => void
 }) {
   const count = (c: Color, cls: MoveClass) => analysis.moves.filter((m) => m.color === c && m.cls === cls).length
   const moments = analysis.moves.filter((m) => ['brilliant', 'great', 'blunder', 'mistake', 'miss'].includes(m.cls))
+  const sides: { c: Color; name: string }[] = [
+    { c: 'white', name: white },
+    { c: 'black', name: black },
+  ]
   return (
-    <>
-      <div className="review-tiles">
-        <div className="acc-tile white">
-          <span className="acc-name">{white}</span>
-          <span className="acc-value">{analysis.accuracy.white.toFixed(1)}</span>
-          <span className="acc-label">Accuracy</span>
-        </div>
-        <div className="acc-tile">
-          <span className="acc-name">{black}</span>
-          <span className="acc-value">{analysis.accuracy.black.toFixed(1)}</span>
-          <span className="acc-label">Accuracy</span>
-        </div>
-      </div>
-      <div className="panel flush">
-        <table className="table summary">
-          <thead>
-            <tr>
-              <th />
-              <th className="r">{white}</th>
-              <th className="r">{black}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {CLASS_ORDER.map((c) => (
-              <tr key={c}>
-                <td>
-                  <span className="row">
-                    <ClsBadge cls={c} /> {CLASS_META[c].label}
-                  </span>
-                </td>
-                <td className="r measure" style={{ color: count('white', c) ? CLASS_META[c].color : undefined }}>
-                  {count('white', c)}
-                </td>
-                <td className="r measure" style={{ color: count('black', c) ? CLASS_META[c].color : undefined }}>
-                  {count('black', c)}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+    <div className="rv-summary">
+      <div className="rv-acc">
+        {sides.map(({ c, name }) => (
+          <div className="rv-acc-side" key={c}>
+            <span className="rv-acc-name">
+              <span className={`piece-dot ${c}`} />
+              <span className="rv-acc-who">{name}</span>
+            </span>
+            <span className="rv-acc-value measure" style={{ color: accColor(analysis.accuracy[c]) }}>
+              {analysis.accuracy[c].toFixed(1)}
+            </span>
+            <span className="rv-acc-label">Accuracy</span>
+          </div>
+        ))}
       </div>
       {moments.length > 0 && (
-        <div className="panel flush">
+        <div className="rv-moments">
           <h2 className="panel-title">Key moments</h2>
-          {moments.map((m) => (
-            <button type="button" key={m.ply} className="moment" onClick={() => onPick(m.ply + 1)}>
-              <ClsBadge cls={m.cls} />
-              <span className="measure faint">
-                {Math.floor(m.ply / 2) + 1}
-                {m.color === 'white' ? '.' : '...'}
-              </span>
-              <span>{sans[m.ply]}</span>
-              <span className="faint">{CLASS_META[m.cls].label.toLowerCase()}</span>
-              <span className="spacer" />
-              {m.wcLoss >= 1 && <span className="measure faint">−{m.wcLoss.toFixed(0)}%</span>}
-            </button>
-          ))}
+          <div className="rv-moment-grid">
+            {moments.map((m) => {
+              const from = m.uci.slice(0, 2)
+              const to = m.uci.slice(2, 4)
+              return (
+                <button type="button" key={m.ply} className="moment rv-moment" onClick={() => onPick(m.ply + 1)}>
+                  <MiniBoard
+                    fen={fens[m.ply + 1] ?? m.fenBefore}
+                    orientation={orientation}
+                    lastMove={{ from, to }}
+                    badge={{ square: to, cls: m.cls }}
+                    label={`Position after ${sans[m.ply]}`}
+                  />
+                  <span className="rv-moment-line">
+                    <span className="measure faint">
+                      {Math.floor(m.ply / 2) + 1}
+                      {m.color === 'white' ? '.' : '...'}
+                    </span>
+                    <span className="ink">{sans[m.ply]}</span>
+                    <span className="spacer" />
+                    {m.wcLoss >= 1 && <span className="measure faint">−{m.wcLoss.toFixed(0)}%</span>}
+                  </span>
+                  <span className="rv-moment-cls" style={{ color: CLASS_META[m.cls].color }}>
+                    {CLASS_META[m.cls].label.toLowerCase()}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
         </div>
       )}
-    </>
+      <table className="table summary rv-counts">
+        <thead>
+          <tr>
+            <th />
+            <th className="r">{white}</th>
+            <th className="r">{black}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {CLASS_ORDER.map((c) => (
+            <tr key={c}>
+              <td>
+                <span className="row">
+                  <ClsBadge cls={c} size={18} /> {CLASS_META[c].label}
+                </span>
+              </td>
+              <td className={`r measure ${count('white', c) ? '' : 'zero'}`} style={{ color: count('white', c) ? CLASS_META[c].color : undefined }}>
+                {count('white', c)}
+              </td>
+              <td className={`r measure ${count('black', c) ? '' : 'zero'}`} style={{ color: count('black', c) ? CLASS_META[c].color : undefined }}>
+                {count('black', c)}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   )
 }
 
@@ -872,14 +982,5 @@ function describeMove(cls: MoveClass, loss: number, missedMate?: boolean): strin
       return `Your opponent slipped and you did not take advantage: you lose ${loss.toFixed(0)}% winning chance.`
     default:
       return `You lose ${loss.toFixed(0)}% winning chance.`
-  }
-}
-
-export function uciToSan(fen: string, uci: string): string | undefined {
-  try {
-    const c = new Chess(fen)
-    return c.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] }).san
-  } catch {
-    return undefined
   }
 }

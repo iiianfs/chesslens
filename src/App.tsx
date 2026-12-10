@@ -1,6 +1,17 @@
-import { Activity, BookOpen, Crosshair, Dumbbell, LayoutDashboard, ListChecks, LogOut, Microscope, RotateCw, Square, Timer } from 'lucide-react'
-import type { ReactNode } from 'react'
-import { useRoute } from './components/ui'
+import {
+  Activity,
+  BookOpen,
+  Dumbbell,
+  Ellipsis,
+  LayoutDashboard,
+  ListChecks,
+  LogOut,
+  Microscope,
+  RotateCw,
+  Square,
+  Timer,
+} from 'lucide-react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { loadPlayer, resetToHome, stopAnalysis, useStore } from './lib/store'
 import { ActivityPage } from './pages/Activity'
 import { BoardPage } from './pages/BoardPage'
@@ -11,16 +22,29 @@ import { OpeningsPage } from './pages/Openings'
 import { Overview } from './pages/Overview'
 import { PhasesPage } from './pages/Phases'
 import { TrainingHub, TrainingSession } from './pages/Training'
+import { useRoute } from './components/helpers'
 
-const NAV: { to: string; label: string; icon: ReactNode }[] = [
-  { to: 'overview', label: 'Overview', icon: <LayoutDashboard size={17} /> },
-  { to: 'games', label: 'Games', icon: <ListChecks size={17} /> },
-  { to: 'board', label: 'Analysis board', icon: <Microscope size={17} /> },
-  { to: 'openings', label: 'Openings', icon: <BookOpen size={17} /> },
-  { to: 'phases', label: 'Phases and clock', icon: <Timer size={17} /> },
-  { to: 'activity', label: 'Habits', icon: <Activity size={17} /> },
-  { to: 'train', label: 'Training', icon: <Dumbbell size={17} /> },
+/** `short` is the phone tab label; `tab` puts it in the bottom bar, the rest sit under More. */
+const NAV: { to: string; label: string; short: string; tab: boolean; icon: ReactNode }[] = [
+  { to: 'overview', label: 'Overview', short: 'Overview', tab: true, icon: <LayoutDashboard size={18} /> },
+  { to: 'games', label: 'Games', short: 'Games', tab: true, icon: <ListChecks size={18} /> },
+  { to: 'board', label: 'Analysis board', short: 'Board', tab: true, icon: <Microscope size={18} /> },
+  { to: 'openings', label: 'Openings', short: 'Openings', tab: false, icon: <BookOpen size={18} /> },
+  { to: 'phases', label: 'Phases and clock', short: 'Phases', tab: false, icon: <Timer size={18} /> },
+  { to: 'activity', label: 'Habits', short: 'Habits', tab: false, icon: <Activity size={18} /> },
+  { to: 'train', label: 'Training', short: 'Training', tab: true, icon: <Dumbbell size={18} /> },
 ]
+
+/** The wordmark: type only, the second half in the accent. */
+function Brand({ href }: { href: string }) {
+  return (
+    <a className="brand" href={href} aria-label="ChessLens, home">
+      <span className="brand-word" aria-hidden="true">
+        Chess<span className="brand-lens">Lens</span>
+      </span>
+    </a>
+  )
+}
 
 export default function App() {
   const s = useStore()
@@ -34,12 +58,7 @@ export default function App() {
     return (
       <div className="standalone">
         <header className="landing-bar">
-          <a className="brand" href="#/" aria-label="ChessLens, home">
-            <span className="brand-mark">
-              <Crosshair size={16} />
-            </span>
-            ChessLens
-          </a>
+          <Brand href="#/" />
           <span className="spacer" />
           <a className="btn btn-sm btn-ghost" href="#/">
             Analyse a player
@@ -91,18 +110,20 @@ export default function App() {
   return (
     <div className="app">
       <aside className="sidebar">
-        <a className="brand" href="#/overview" aria-label="ChessLens, home">
-          <span className="brand-mark">
-            <Crosshair size={16} />
-          </span>
-          ChessLens
-        </a>
-        {NAV.map((n) => (
-          <a key={n.to} href={`#/${n.to}`} className={`nav-item ${active === n.to ? 'active' : ''}`}>
-            {n.icon}
-            {n.label}
-          </a>
-        ))}
+        <Brand href="#/overview" />
+        <nav className="side-nav" aria-label="Sections">
+          {NAV.map((n) => (
+            <a
+              key={n.to}
+              href={`#/${n.to}`}
+              className={`nav-item ${active === n.to ? 'active' : ''}`}
+              aria-current={active === n.to ? 'page' : undefined}
+            >
+              {n.icon}
+              {n.label}
+            </a>
+          ))}
+        </nav>
         <p className="sidebar-foot">
           Analysis with Stockfish 19 in your browser. Data from the public Lichess and Chess.com APIs.
         </p>
@@ -125,7 +146,81 @@ export default function App() {
           )}
         </main>
       </div>
+      <TabBar active={active} />
     </div>
+  )
+}
+
+/** Under 60rem: four tabs and More, fixed to the bottom, clear of the home indicator. */
+function TabBar({ active }: { active: string }) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLElement>(null)
+  const tabs = NAV.filter((n) => n.tab)
+  const more = NAV.filter((n) => !n.tab)
+  const moreActive = more.some((n) => n.to === active)
+
+  // a route change closes the More sheet
+  const [openFor, setOpenFor] = useState(active)
+  if (openFor !== active) {
+    setOpenFor(active)
+    setOpen(false)
+  }
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false)
+    }
+    const onDown = (e: PointerEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
+    }
+    window.addEventListener('keydown', onKey)
+    window.addEventListener('pointerdown', onDown)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('pointerdown', onDown)
+    }
+  }, [open])
+
+  return (
+    <nav className="tabbar" aria-label="Sections, compact" ref={ref}>
+      <div className="tab-more-sheet" id="tab-more" hidden={!open}>
+        {more.map((n) => (
+          <a
+            key={n.to}
+            href={`#/${n.to}`}
+            className={`sheet-item ${active === n.to ? 'active' : ''}`}
+            aria-current={active === n.to ? 'page' : undefined}
+            onClick={() => setOpen(false)}
+          >
+            {n.icon}
+            {n.label}
+          </a>
+        ))}
+      </div>
+      <div className="tab-row">
+        {tabs.map((n) => (
+          <a
+            key={n.to}
+            href={`#/${n.to}`}
+            className={`tab ${active === n.to ? 'active' : ''}`}
+            aria-current={active === n.to ? 'page' : undefined}
+          >
+            {n.icon}
+            <span>{n.short}</span>
+          </a>
+        ))}
+        <button
+          type="button"
+          className={`tab ${moreActive ? 'active' : ''} ${open ? 'open' : ''}`}
+          aria-expanded={open}
+          aria-controls="tab-more"
+          onClick={() => setOpen((o) => !o)}
+        >
+          <Ellipsis size={20} />
+          <span>More</span>
+        </button>
+      </div>
+    </nav>
   )
 }
 
@@ -134,19 +229,20 @@ function TopBar() {
   const pct = s.progress.total ? (s.progress.done / s.progress.total) * 100 : 0
   return (
     <header className="topbar">
-      <div className="row" style={{ gap: 12 }}>
-        <div className="avatar">{s.username.slice(0, 1).toUpperCase()}</div>
-        <div>
+      <div className="tb-id">
+        <div className="avatar" aria-hidden="true">
+          {s.username.slice(0, 1).toUpperCase()}
+        </div>
+        <div className="tb-who">
           <div className="user-name">{s.username}</div>
           <div className="faint user-sub">
             {s.games.length} games from {s.platform === 'lichess' ? 'Lichess' : 'Chess.com'}
           </div>
         </div>
       </div>
-      <span className="spacer" />
       {s.status === 'analyzing' && (
-        <div className="row" style={{ gap: 12, minWidth: 280 }}>
-          <div style={{ flex: 1 }}>
+        <div className="tb-status">
+          <div className="tb-progress">
             <div className="row progress-label">
               <span className="muted">Analysing with Stockfish</span>
               <span className="spacer" />
@@ -164,33 +260,37 @@ function TopBar() {
         </div>
       )}
       {s.status === 'done' && s.progress.done < s.games.length && (
-        <button
-          type="button"
-          className="btn btn-sm"
-          onClick={() => void loadPlayer(s.platform, s.username, s.games.length, s.depth)}
-          title="Resume analysis"
-        >
-          <RotateCw size={13} /> Resume analysis ({s.progress.done}/{s.games.length})
+        <div className="tb-status">
+          <button
+            type="button"
+            className="btn btn-sm"
+            onClick={() => void loadPlayer(s.platform, s.username, s.games.length, s.depth)}
+            title="Resume analysis"
+          >
+            <RotateCw size={13} /> Resume analysis ({s.progress.done}/{s.games.length})
+          </button>
+        </div>
+      )}
+      <div className="tb-actions">
+        {s.status === 'done' && s.progress.done >= s.games.length && (
+          <button
+            type="button"
+            className="btn btn-sm btn-ghost tb-icon-btn"
+            onClick={() => void loadPlayer(s.platform, s.username, s.games.length, s.depth)}
+            title="Download new games"
+          >
+            <RotateCw size={14} /> <span className="tb-label">Refresh</span>
+          </button>
+        )}
+        {s.status === 'done' && !window.location.hash.startsWith('#/train') && (
+          <a className="btn btn-sm btn-primary tb-train" href="#/train">
+            <Dumbbell size={14} /> <span>Train my mistakes</span>
+          </a>
+        )}
+        <button type="button" className="btn btn-sm btn-ghost tb-icon-btn" onClick={resetToHome} title="Switch player">
+          <LogOut size={14} /> <span className="tb-label">Switch player</span>
         </button>
-      )}
-      {s.status === 'done' && s.progress.done >= s.games.length && (
-        <button
-          type="button"
-          className="btn btn-sm btn-ghost"
-          onClick={() => void loadPlayer(s.platform, s.username, s.games.length, s.depth)}
-          title="Download new games"
-        >
-          <RotateCw size={13} /> Refresh
-        </button>
-      )}
-      {s.status === 'done' && !window.location.hash.startsWith('#/train') && (
-        <a className="btn btn-sm btn-primary" href="#/train">
-          <Dumbbell size={14} /> Train my mistakes
-        </a>
-      )}
-      <button type="button" className="btn btn-sm btn-ghost" onClick={resetToHome} title="Switch player">
-        <LogOut size={14} /> Switch player
-      </button>
+      </div>
     </header>
   )
 }

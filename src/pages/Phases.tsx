@@ -1,10 +1,17 @@
-import { useMemo } from 'react'
+import { Chess } from 'chess.js'
+import { useMemo, type ReactNode } from 'react'
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { accColor, Card, ChartTip, Empty, fmtDate, fmtPct, go, Res, Stat, WDLBar, tok } from '../components/ui'
+import { MiniBoard } from '../components/Board'
+import { ChartTip, Empty, Res, WDLBar } from '../components/ui'
 import { clockBuckets, endgameProfile, opponent, phaseTable, pieceErrors, thinkTimeBuckets, userMoves } from '../lib/stats'
 import { useAnalyzed } from '../lib/store'
+import type { AnalyzedGame } from '../lib/types'
+import '../styles/data.css'
+import '../styles/phases.css'
+import { accColor, fmtDate, fmtPct, go, tok } from '../components/helpers'
 
 const axis = { tickLine: false, axisLine: false } as const
+const scoreVar = (s: number) => (!Number.isFinite(s) ? undefined : s >= 55 ? 'var(--win)' : s <= 45 ? 'var(--loss)' : 'var(--draw)')
 
 export function PhasesPage() {
   const ags = useAnalyzed()
@@ -24,6 +31,10 @@ export function PhasesPage() {
 
   if (!analyzed.length) return <Empty>Waiting for games to be analysed…</Empty>
 
+  // one scale for every phase, so the bars compare across columns
+  const errMax = Math.max(1, ...phases.flatMap((p) => [p.blundersPer100, p.mistakesPer100, p.inaccPer100]))
+  const pieceMax = Math.max(1, ...pieces.map((p) => p.rate))
+
   return (
     <>
       <div className="page-head">
@@ -33,32 +44,35 @@ export function PhasesPage() {
         </div>
       </div>
 
-      <div className="grid g3" style={{ marginBottom: 16 }}>
+      <section className="dz-sec ph-phases" aria-label="Accuracy by phase">
         {phases.map((p) => (
-          <div className="card" key={p.phase}>
-            <div className="stat-label">{p.label}</div>
-            <div className="row" style={{ alignItems: 'baseline' }}>
-              <div className="stat-value" style={{ color: accColor(p.accuracy) }}>
+          <div className="ph-phase" key={p.phase}>
+            <h2 className="ph-phase-h">{p.label}</h2>
+            <div className="dz-fig">
+              <span className="dz-fig-v ph-acc" style={{ color: p.moves ? accColor(p.accuracy) : undefined }}>
                 {p.moves ? p.accuracy.toFixed(1) : '—'}
-              </div>
-              <span className="faint" style={{ fontSize: 13 }}>
-                % accuracy
+                <small>% accuracy</small>
               </span>
             </div>
-            <div className="grid g3" style={{ marginTop: 12, gap: 8, fontSize: 12 }}>
-              <Mini label="Blunders/100" value={p.blundersPer100.toFixed(1)} color="var(--c-blunder)" />
-              <Mini label="Mistakes/100" value={p.mistakesPer100.toFixed(1)} color="var(--c-mistake)" />
-              <Mini label="Imprec./100" value={p.inaccPer100.toFixed(1)} color="var(--c-inaccuracy)" />
+            <div className="dz-track ph-acc-track" aria-hidden="true">
+              <div
+                className="dz-fill"
+                style={{ width: `${p.moves ? p.accuracy : 0}%`, background: p.moves ? accColor(p.accuracy) : undefined }}
+              />
             </div>
-            <div className="stat-sub" style={{ marginTop: 10 }}>
-              {p.moves} of your moves
+            <div className="ph-errs">
+              <ErrBar label="Blunders/100" value={p.blundersPer100} max={errMax} color="var(--c-blunder)" />
+              <ErrBar label="Mistakes/100" value={p.mistakesPer100} max={errMax} color="var(--c-mistake)" />
+              <ErrBar label="Imprec./100" value={p.inaccPer100} max={errMax} color="var(--c-inaccuracy)" />
             </div>
+            <div className="dz-fig-s">{p.moves} of your moves</div>
           </div>
         ))}
-      </div>
+      </section>
 
-      <div className="grid g2" style={{ marginBottom: 16 }}>
-        <Card title="Errors by time left" hint="% of moves that are a mistake or blunder">
+      <div className="dz-grid">
+        <section className="dz-sec">
+          <SecHead title="Errors by time left" cap="% of moves that are a mistake or blunder" />
           {hasClocks ? (
             <ResponsiveContainer width="100%" height={220}>
               <BarChart data={clocks} margin={{ top: 8, right: 4, left: -18, bottom: 0 }}>
@@ -89,9 +103,10 @@ export function PhasesPage() {
           ) : (
             <Empty>These games have no clock data.</Empty>
           )}
-        </Card>
+        </section>
 
-        <Card title="Errors by thinking time" hint="are you moving too fast?">
+        <section className="dz-sec">
+          <SecHead title="Errors by thinking time" cap="are you moving too fast?" />
           {think.some((t) => t.moves) ? (
             <ResponsiveContainer width="100%" height={220}>
               <BarChart data={think} margin={{ top: 8, right: 4, left: -18, bottom: 0 }}>
@@ -111,35 +126,40 @@ export function PhasesPage() {
                     />
                   )}
                 />
-                <Bar dataKey="errorRate" fill={tok('--color-accent')} radius={[0, 0, 0, 0]} />
+                <Bar dataKey="errorRate" fill={tok('--c-mistake')} radius={[0, 0, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           ) : (
             <Empty>No clock data.</Empty>
           )}
-        </Card>
+        </section>
       </div>
 
-      <div className="grid g4" style={{ marginBottom: 16 }}>
-        <Stat label="Reach the endgame" value={fmtPct(eg.reachedPct)} sub={`${eg.reached} games`} />
-        <Stat
-          label="Won endgames converted"
-          value={fmtPct(eg.conversion)}
-          sub={`${eg.winningCount} endgames at +2 or better`}
-        />
-        <Stat label="Level endgames" value={fmtPct(eg.equalScore)} sub={`score in ${eg.equalCount} endgames`} />
-        <Stat label="Lost endgames saved" value={fmtPct(eg.holdRate)} sub={`${eg.losingCount} endgames at −2 or worse`} />
-      </div>
+      <section className="dz-sec ph-eg">
+        <div className="dz-fig ph-eg-lead">
+          <span className="dz-fig-v">{fmtPct(eg.reachedPct)}</span>
+          <span className="dz-fig-l">Reach the endgame</span>
+          <span className="dz-fig-s">{eg.reached} games</span>
+        </div>
+        <div className="ph-eg-bars">
+          <PctRow label="Won endgames converted" value={eg.conversion} sub={`${eg.winningCount} endgames at +2 or better`} />
+          <PctRow label="Level endgames" value={eg.equalScore} sub={`score in ${eg.equalCount} endgames`} />
+          <PctRow label="Lost endgames saved" value={eg.holdRate} sub={`${eg.losingCount} endgames at −2 or worse`} />
+        </div>
+      </section>
 
-      <div className="grid g2" style={{ marginBottom: 16 }}>
-        <Card title="Endgame types">
+      <div className="dz-grid">
+        <section className="dz-sec">
+          <SecHead title="Endgame types" />
           {eg.byType.length ? (
-            <table className="table">
+            <table className="table dz-table ph-table">
               <thead>
                 <tr>
                   <th>Type</th>
                   <th className="r">Games</th>
-                  <th style={{ width: 120 }}>Result</th>
+                  <th className="dz-hide-m" style={{ width: 120 }}>
+                    Result
+                  </th>
                   <th className="r">Score</th>
                   <th className="r">Accuracy</th>
                 </tr>
@@ -147,10 +167,10 @@ export function PhasesPage() {
               <tbody>
                 {eg.byType.map((t) => (
                   <tr key={t.type}>
-                    <td>{t.type}</td>
+                    <td className="dz-name ph-type">{t.type}</td>
                     <td className="r num muted">{t.games}</td>
                     <td>
-                      <WDLBar w={t} />
+                      <WDLBar w={t} height={10} />
                     </td>
                     <td className="r num">{fmtPct(t.score)}</td>
                     <td className="r num" style={{ color: accColor(t.accuracy) }}>
@@ -163,35 +183,30 @@ export function PhasesPage() {
           ) : (
             <Empty>No game has reached an endgame.</Empty>
           )}
-        </Card>
+        </section>
 
-        <Card title="Errors by piece" hint="% of each piece’s moves that are errors">
-          <ResponsiveContainer width="100%" height={230}>
-            <BarChart data={pieces} layout="vertical" margin={{ top: 0, right: 16, left: 6, bottom: 0 }}>
-              <CartesianGrid stroke={tok('--color-rule-2')} horizontal={false} />
-              <XAxis type="number" {...axis} unit="%" />
-              <YAxis type="category" dataKey="label" {...axis} width={64} />
-              <Tooltip
-                cursor={{ fill: tok('--color-paper-2') }}
-                content={({ active, payload, label }) => (
-                  <ChartTip
-                    active={active}
-                    label={label}
-                    rows={[
-                      { name: 'Errors', value: `${payload?.[0]?.payload.errors} of ${payload?.[0]?.payload.moves}` },
-                      { name: 'Rate', value: fmtPct(payload?.[0]?.payload.rate ?? 0, 1) },
-                    ]}
-                  />
-                )}
-              />
-              <Bar dataKey="rate" fill={tok('--loss')} fillOpacity={0.85} radius={[0, 0, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </Card>
+        <section className="dz-sec">
+          <SecHead title="Errors by piece" cap="% of each piece’s moves that are errors" />
+          <div className="ph-pieces">
+            {pieces.map((p) => (
+              <div className="ph-piece" key={p.piece} title={`${p.errors} of ${p.moves}`}>
+                <span className="ph-piece-l">{p.label}</span>
+                <div className="dz-track" aria-hidden="true">
+                  <div className="dz-fill" style={{ width: `${(p.rate / pieceMax) * 100}%`, background: 'var(--loss)' }} />
+                </div>
+                <span className="num ph-piece-v">{fmtPct(p.rate, 1)}</span>
+                <span className="num ph-piece-n">
+                  {p.errors} of {p.moves}
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
       </div>
 
-      <div className="grid g2">
-        <Card title="Wasted advantages" hint="you reached +3 and did not win">
+      <div className="dz-grid">
+        <section className="dz-sec">
+          <SecHead title="Wasted advantages" cap="you reached +3 and did not win" />
           {blown.length ? (
             <GameList
               items={blown.map((a) => ({
@@ -203,17 +218,47 @@ export function PhasesPage() {
           ) : (
             <Empty>None. You convert your advantages well.</Empty>
           )}
-        </Card>
-        <Card title="Missed mates" hint="mate in 5 or fewer that slipped">
+        </section>
+        <section className="dz-sec">
+          <SecHead title="Missed mates" cap="mate in 5 or fewer that slipped" />
           {missedMates.length ? (
-            <GameList items={missedMates.map(({ a, m }) => ({ a, extra: `move ${Math.floor(m.ply / 2) + 1}`, ply: m.ply }))} />
+            <GameList
+              items={missedMates.map(({ a, m }) => ({
+                a,
+                extra: `move ${Math.floor(m.ply / 2) + 1}`,
+                ply: m.ply,
+                best: m.best,
+              }))}
+            />
           ) : (
             <Empty>No mates slipped away.</Empty>
           )}
-        </Card>
+        </section>
       </div>
     </>
   )
+}
+
+function SecHead({ title, cap }: { title: ReactNode; cap?: ReactNode }) {
+  return (
+    <div className="dz-head">
+      <div>
+        <h2 className="dz-h">{title}</h2>
+        {cap && <p className="dz-cap">{cap}</p>}
+      </div>
+    </div>
+  )
+}
+
+/** The position after `ply` half-moves, replayed from the game's moves (used when no analysed move starts there). */
+function fenAt(sans: string[], ply: number): string | undefined {
+  try {
+    const c = new Chess()
+    for (const san of sans.slice(0, ply)) c.move(san)
+    return c.fen()
+  } catch {
+    return undefined
+  }
 }
 
 function maxPly(xs: number[]) {
@@ -224,41 +269,74 @@ function maxPly(xs: number[]) {
   return best
 }
 
-function Mini({ label, value, color }: { label: string; value: string; color: string }) {
+function ErrBar({ label, value, max, color }: { label: string; value: number; max: number; color: string }) {
   return (
-    <div className="mini-well">
-      <div className="faint" style={{ fontSize: 11 }}>
-        {label}
+    <div className="ph-err">
+      <span className="ph-err-l">{label}</span>
+      <div className="dz-track ph-err-track" aria-hidden="true">
+        <div className="dz-fill" style={{ width: `${(value / max) * 100}%`, background: color }} />
       </div>
-      <div className="num" style={{ fontWeight: 650, color, fontSize: 15 }}>
-        {value}
-      </div>
+      <span className="num ph-err-v" style={{ color }}>
+        {value.toFixed(1)}
+      </span>
     </div>
   )
 }
 
-function GameList({ items }: { items: { a: import('../lib/types').AnalyzedGame; extra: string; ply: number }[] }) {
+function PctRow({ label, value, sub }: { label: string; value: number; sub: string }) {
+  const ok = Number.isFinite(value)
   return (
-    <div style={{ maxHeight: 320, overflow: 'auto' }}>
-      <table className="table">
-        <tbody>
-          {items.slice(0, 50).map(({ a, extra, ply }, i) => (
-            <tr key={a.game.id + i} className="clickable" onClick={() => go(`#/game/${a.game.id}?ply=${ply}`)}>
-              <td style={{ width: 34 }}>
-                <Res r={a.game.result} />
-              </td>
-              <td>
-                vs <b style={{ fontWeight: 550 }}>{opponent(a.game).name}</b>
-                <div className="faint" style={{ fontSize: 12 }}>
-                  {a.game.opening.family}
-                </div>
-              </td>
-              <td className="muted num">{extra}</td>
-              <td className="r faint num">{fmtDate(a.game.playedAt)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <div className="ph-pct">
+      <div className="ph-pct-top">
+        <span className="dz-fig-l">{label}</span>
+        <span className="num ph-pct-v" style={{ color: scoreVar(value) }}>
+          {fmtPct(value)}
+        </span>
+      </div>
+      <div className="dz-track" aria-hidden="true">
+        <div className="dz-fill" style={{ width: `${ok ? value : 0}%`, background: scoreVar(value) }} />
+      </div>
+      <span className="dz-fig-s">{sub}</span>
     </div>
+  )
+}
+
+function GameList({ items }: { items: { a: AnalyzedGame; extra: string; ply: number; best?: string }[] }) {
+  return (
+    <ul className="ph-games">
+      {items.slice(0, 50).map(({ a, extra, ply, best }, i) => {
+        const fen = a.analysis?.moves.find((m) => m.ply === ply)?.fenBefore ?? fenAt(a.game.sans, ply)
+        const hl = best && best.length >= 4 ? { [best.slice(0, 2)]: '--c-best', [best.slice(2, 4)]: '--c-best' } : undefined
+        return (
+          <li key={a.game.id + i}>
+            <button type="button" className="ph-game" onClick={() => go(`#/game/${a.game.id}?ply=${ply}`)}>
+              <span className="ph-game-board">
+                {fen && (
+                  <MiniBoard
+                    fen={fen}
+                    orientation={a.game.userColor}
+                    highlights={hl}
+                    label={`Position at ${extra} against ${opponent(a.game).name}`}
+                  />
+                )}
+              </span>
+              <span className="ph-game-main">
+                <span className="ph-game-who">
+                  <Res r={a.game.result} />
+                  <span>
+                    vs <b>{opponent(a.game).name}</b>
+                  </span>
+                </span>
+                <span className="faint ph-game-op">{a.game.opening.family}</span>
+              </span>
+              <span className="ph-game-meta">
+                <span className="muted num">{extra}</span>
+                <span className="faint num">{fmtDate(a.game.playedAt)}</span>
+              </span>
+            </button>
+          </li>
+        )
+      })}
+    </ul>
   )
 }

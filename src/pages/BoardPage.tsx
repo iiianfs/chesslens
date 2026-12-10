@@ -1,12 +1,15 @@
+import { Chess } from 'chess.js'
 import { FileText, Link2, Search, UserRound } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
-import { Empty, fmtDate, Res, Seg } from '../components/ui'
+import { MiniBoard } from '../components/Board'
+import { Empty, Res, Seg } from '../components/ui'
 import { fetchGames } from '../lib/fetchers'
 import { fetchLichessGame, findChessComGame, gameFromPgn, parseGameLink } from '../lib/importers'
 import { opponent, SPEED_LABEL } from '../lib/stats'
 import { useStore } from '../lib/store'
 import type { Game, Platform } from '../lib/types'
 import { ReviewBoard } from './GameReview'
+import { fmtDate } from '../components/helpers'
 
 type Source = 'link' | 'pgn' | 'player'
 const LAST_KEY = 'chesslens:board'
@@ -58,10 +61,22 @@ export function BoardPage({ query }: { query: URLSearchParams }) {
   }
 
   // a shared #/board?lichess=<id> link opens straight away
+  // (state is only set once the fetch settles; while it runs, `linkPending` stands in for busy)
   const lichessParam = query.get('lichess')
+  const linkPending = !!lichessParam && game?.id !== lichessParam && !error
   useEffect(() => {
     if (!lichessParam || game?.id === lichessParam) return
-    void run(async () => open(await fetchLichessGame(lichessParam, undefined, s.username)))
+    let alive = true
+    fetchLichessGame(lichessParam, undefined, s.username)
+      .then((g) => {
+        if (alive) open(g)
+      })
+      .catch((e: unknown) => {
+        if (alive) setError(e instanceof Error ? e.message : String(e))
+      })
+    return () => {
+      alive = false
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lichessParam])
 
@@ -87,9 +102,9 @@ export function BoardPage({ query }: { query: URLSearchParams }) {
             { value: 'player', label: <span className="seg-label"><UserRound size={14} /> Player’s games</span> },
           ]}
         />
-        {source === 'link' && <LinkForm busy={busy} run={run} open={open} />}
-        {source === 'pgn' && <PgnForm busy={busy} run={run} open={open} />}
-        {source === 'player' && <PlayerPicker busy={busy} run={run} open={open} current={game?.id} />}
+        {source === 'link' && <LinkForm busy={busy || linkPending} run={run} open={open} />}
+        {source === 'pgn' && <PgnForm busy={busy || linkPending} run={run} open={open} />}
+        {source === 'player' && <PlayerPicker busy={busy || linkPending} run={run} open={open} current={game?.id} />}
         {error && (
           <div className="error-box" role="alert">
             {error}
@@ -102,7 +117,10 @@ export function BoardPage({ query }: { query: URLSearchParams }) {
           <ReviewBoard game={game} heading="none" />
         </div>
       ) : (
-        <div className="panel">
+        <div className="bp-empty">
+          <span className="bp-empty-board">
+            <MiniBoard fen="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1" label="Starting position" />
+          </span>
           <Empty>Load a game above to review it here.</Empty>
         </div>
       )}
@@ -215,6 +233,24 @@ function PgnForm({ busy, run, open }: FormProps) {
   )
 }
 
+/** The final position of a game, replayed once and kept, for the picker's thumbnails. */
+const finalFens = new Map<string, string>()
+function finalFen(g: Game): string {
+  const hit = finalFens.get(g.id)
+  if (hit) return hit
+  const c = new Chess()
+  for (const san of g.sans) {
+    try {
+      c.move(san)
+    } catch {
+      break
+    }
+  }
+  const fen = c.fen()
+  finalFens.set(g.id, fen)
+  return fen
+}
+
 function PlayerPicker({ busy, run, open, current }: FormProps & { current?: string }) {
   const s = useStore()
   const [platform, setPlatform] = useState<Platform>(s.platform)
@@ -231,7 +267,7 @@ function PlayerPicker({ busy, run, open, current }: FormProps & { current?: stri
 
   return (
     <div className="import-form">
-      <form className="row wrap player-row" onSubmit={submit}>
+      <form className="bp-player-row" onSubmit={submit}>
         <Seg
           value={platform}
           onChange={(p) => {
@@ -261,39 +297,32 @@ function PlayerPicker({ busy, run, open, current }: FormProps & { current?: stri
         </button>
       </form>
       {list.length > 0 && (
-        <div className="pick-list">
-          <table className="table">
-            <tbody>
-              {list.slice(0, 60).map((g) => (
-                <tr
-                  key={g.id}
-                  className={`clickable ${current === g.id ? 'current' : ''}`}
+        <ul className="pick-list bp-picks" aria-label="Games">
+          {list.slice(0, 60).map((g) => {
+            const on = current === g.id
+            return (
+              <li key={g.id}>
+                <button
+                  type="button"
+                  className={`bp-pick ${on ? 'current' : ''}`}
+                  aria-current={on ? 'true' : undefined}
                   onClick={() => open(g, isLoaded && !found ? `#/board?game=${encodeURIComponent(g.id)}` : '#/board')}
                 >
-                  <td style={{ width: 34 }}>
-                    <Res r={g.result} />
-                  </td>
-                  <td>
-                    <button
-                      type="button"
-                      className="link-btn"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        open(g, isLoaded && !found ? `#/board?game=${encodeURIComponent(g.id)}` : '#/board')
-                      }}
-                    >
-                      vs {opponent(g).name}
-                    </button>{' '}
-                    <span className="faint measure">{opponent(g).rating}</span>
-                  </td>
-                  <td className="muted">{g.opening.family}</td>
-                  <td className="muted">{SPEED_LABEL[g.speed]}</td>
-                  <td className="r faint">{fmtDate(g.playedAt)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                  <span className="bp-thumb">
+                    <MiniBoard fen={finalFen(g)} orientation={g.userColor} label={`Final position against ${opponent(g).name}`} />
+                  </span>
+                  <Res r={g.result} />
+                  <span className="bp-opp">
+                    <span className="bp-name">vs {opponent(g).name}</span> <span className="faint measure">{opponent(g).rating}</span>
+                  </span>
+                  <span className="bp-opening muted">{g.opening.family}</span>
+                  <span className="bp-speed muted">{SPEED_LABEL[g.speed]}</span>
+                  <span className="bp-date faint">{fmtDate(g.playedAt)}</span>
+                </button>
+              </li>
+            )
+          })}
+        </ul>
       )}
       {found && found.length === 0 && <p className="muted">No standard games found for this player.</p>}
     </div>

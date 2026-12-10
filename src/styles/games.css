@@ -1,0 +1,327 @@
+/* Hallmark · redesign: full · genre: modern-minimal · theme: Rim (kept) · shape: app screen · scope: app · v2.0.0
+ * critique: Overview led with four identical stat cards and stripe cards; now one figures band on a baseline, then the ranked
+ * costs, each on a real position from the user's games with its own figure set large; Games is an open ruled table that stacks on a phone.
+ * built: the project · redesign: full (overview agent: overview, games) */
+/* ---------------- games: filter row, an open table on desktop, stacked rows on a phone ---------------- */
+
+.gm-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+  padding-bottom: var(--space-md);
+  margin-bottom: var(--space-xs);
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+}
+.gm-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 0 1 260px;
+  min-width: 0;
+}
+.gm-search svg {
+  position: absolute;
+  left: var(--space-sm);
+  color: var(--color-muted-2);
+  pointer-events: none;
+}
+.gm-search .input {
+  width: 100%;
+  min-height: 36px;
+  padding-left: calc(var(--space-sm) + var(--space-lg));
+}
+.gm-seg {
+  min-width: 0;
+  max-width: 100%;
+}
+.gm-seg .seg button {
+  white-space: nowrap;
+}
+
+/* desktop table: open, ruled, no box */
+.gm-table-wrap {
+  min-width: 0;
+  overflow-x: auto;
+}
+.gm-table td {
+  padding-block: var(--space-sm);
+}
+/* head: same size and inset as the cells it labels, sitting on the rule */
+.gm-table th {
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+  vertical-align: bottom;
+  padding-block: var(--space-sm) var(--space-xs);
+}
+@media (min-width: 60.001rem) {
+.gm-table th.gm-h-errs,
+.gm-table td.gm-errs {
+  width: 1%;
+  text-align: left;
+  white-space: nowrap;
+}
+.gm-table td.gm-errs .gm-errs-in {
+  justify-content: flex-start;
+  min-width: 9rem;
+}
+.gm-table th.gm-h-acc,
+.gm-table td.gm-acc {
+  width: 1%;
+  white-space: nowrap;
+}
+.gm-table td.gm-acc {
+  font-size: var(--text-sm);
+}
+}
+.gm-table th:first-child,
+.gm-table td:first-child {
+  padding-left: var(--space-xs);
+}
+.gm-date {
+  color: var(--color-muted);
+  white-space: nowrap;
+}
+.gm-res {
+  white-space: nowrap;
+}
+.gm-res .piece-dot {
+  margin-left: var(--space-xs);
+  vertical-align: middle;
+}
+.gm-res .res {
+  vertical-align: middle;
+}
+.gm-opp {
+  white-space: nowrap;
+}
+.gm-opp-name {
+  font-weight: 500;
+  color: var(--color-ink);
+}
+.gm-opp-rating,
+.gm-eco {
+  color: var(--color-muted-2);
+}
+.gm-eco {
+  margin-right: var(--space-xs);
+}
+.gm-opening {
+  max-width: 0;
+  width: 36%;
+}
+.gm-opening > div {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gm-speed,
+.gm-moves {
+  color: var(--color-muted);
+}
+.gm-acc {
+  font-family: var(--font-outlier);
+  font-size: var(--text-md);
+}
+.gm-errs-in {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2xs);
+}
+.gm-err {
+  display: inline-flex;
+  align-items: center;
+  min-height: 20px;
+  padding: 0 var(--space-xs);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-outlier);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+.gm-err.blunder {
+  color: var(--c-blunder);
+  background: color-mix(in oklab, var(--c-blunder) 14%, transparent);
+}
+.gm-err.mistake {
+  color: var(--c-mistake);
+  background: color-mix(in oklab, var(--c-mistake) 14%, transparent);
+}
+.gm-err.miss {
+  color: var(--c-miss);
+  background: color-mix(in oklab, var(--c-miss) 14%, transparent);
+  font-family: var(--font-body);
+}
+.gm-unit {
+  display: none;
+}
+.gm-ext a {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  color: var(--color-muted-2);
+  transition: color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+}
+.gm-ext a:hover {
+  color: var(--color-ink);
+  background: var(--color-paper-2);
+}
+.gm-ext a:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 0;
+  transition: none;
+}
+.gm-row td {
+  transition: background-color var(--dur-micro) var(--ease-out);
+}
+.gm-more {
+  display: flex;
+  justify-content: center;
+  padding-top: var(--space-lg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gm-row td,
+  .gm-ext a {
+    transition: none;
+  }
+}
+
+/* phone: filters go full width */
+@media (max-width: 40rem) {
+  .gm-filters {
+    gap: var(--space-xs);
+  }
+  .gm-search {
+    flex: 1 1 100%;
+  }
+  .gm-search .input {
+    min-height: 44px;
+  }
+  .gm-seg {
+    flex: 1 1 100%;
+  }
+  .gm-seg .seg {
+    display: flex;
+    width: 100%;
+  }
+  .gm-seg .seg button {
+    flex: 1 1 0;
+    min-height: 40px;
+    padding: 0 var(--space-xs);
+  }
+  .gm-seg-special .seg {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* phone and tablet: the table becomes stacked rows, each one tappable */
+@media (max-width: 60rem) {
+  .gm-table,
+  .gm-table tbody {
+    display: block;
+  }
+  .gm-table thead {
+    display: none;
+  }
+  .gm-table tr.gm-row {
+    display: grid;
+    grid-template-columns: 32px auto auto auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "res opp opp opp opp acc"
+      "res open open open open ext"
+      "res date speed moves errs errs";
+    column-gap: var(--space-sm);
+    row-gap: var(--space-2xs);
+    padding: var(--space-sm) var(--space-2xs);
+    border-bottom: var(--rule-hair) solid var(--color-rule-2);
+  }
+  .gm-table tr.gm-row:hover td {
+    background: transparent;
+  }
+  .gm-table tr.gm-row:hover,
+  .gm-table tr.gm-row:active {
+    background: var(--color-paper-2);
+  }
+  .gm-table tr.gm-row td {
+    display: block;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+    text-align: left;
+  }
+  .gm-table tr.gm-row td.gm-res {
+    grid-area: res;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-xs);
+    padding-top: var(--space-3xs);
+  }
+  .gm-res .piece-dot {
+    margin-left: 0;
+  }
+  .gm-opp {
+    grid-area: opp;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--text-md);
+  }
+  .gm-table tr.gm-row td.gm-acc {
+    grid-area: acc;
+    text-align: right;
+    font-size: var(--text-lg);
+    line-height: 1.1;
+  }
+  .gm-opening {
+    grid-area: open;
+    max-width: none;
+    width: auto;
+    color: var(--color-ink-2);
+  }
+  .gm-ext {
+    grid-area: ext;
+    align-self: center;
+    margin-right: calc(-1 * var(--space-2xs));
+  }
+  .gm-ext a {
+    width: 36px;
+    height: 28px;
+  }
+  .gm-date,
+  .gm-moves {
+    font-size: var(--text-xs);
+    align-self: center;
+  }
+  .gm-date {
+    grid-area: date;
+  }
+  .gm-table tr.gm-row td.gm-speed {
+    display: block;
+    grid-area: speed;
+    font-size: var(--text-xs);
+    align-self: center;
+  }
+  .gm-moves {
+    grid-area: moves;
+    white-space: nowrap;
+  }
+  .gm-unit {
+    display: inline;
+  }
+  .gm-errs {
+    grid-area: errs;
+    align-self: center;
+  }
+  .gm-errs-in {
+    justify-content: flex-end;
+  }
+}
+.gm-more .btn:disabled,
+.gm-search .input:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

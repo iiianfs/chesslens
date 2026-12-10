@@ -1,0 +1,62 @@
+/* ---------------- move classes ---------------- */
+.cls {
+  --cls-size: 20px;
+  display: inline-grid;
+  place-items: center;
+  width: var(--cls-size);
+  height: var(--cls-size);
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: calc(var(--cls-size) * 0.62);
+  letter-spacing: -0.06em;
+  line-height: 1;
+  color: var(--c-ink);
+  flex: none;
+  vertical-align: middle;
+  border-radius: 50%;
+  box-shadow: var(--shadow-badge);
+}
+.cls.two {
+  font-size: max(11px, calc(var(--cls-size) * 0.6));
+  letter-spacing: -0.12em;
+  text-indent: -0.12em;
+}
+.cls svg {
+  width: 62%;
+  height: 62%;
+}
+.cls-slot {
+  display: inline-block;
+  width: 20px;
+  flex: none;
+}
+.cls-brilliant {
+  background: var(--c-brilliant);
+}
+.cls-great {
+  background: var(--c-great);
+}
+.cls-best {
+  background: var(--c-best);
+}
+.cls-excellent {
+  background: var(--c-excellent);
+}
+.cls-good {
+  background: var(--c-good);
+}
+.cls-book {
+  background: var(--c-book);
+}
+.cls-inaccuracy {
+  background: var(--c-inaccuracy);
+}
+.cls-mistake {
+  background: var(--c-mistake);
+}
+.cls-miss {
+  background: var(--c-miss);
+}
+.cls-blunder {
+  background: var(--c-blunder);
+}

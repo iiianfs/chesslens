@@ -1,0 +1,863 @@
+/* Hallmark · training · screen: the trainer hub, every exercise shown as its own costliest position on a static board, today's review the one lead · session: board first, turn above, controls under the thumb, feedback in the best and blunder colours · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E5 S4 R4 V4 · weakest: H, eight modes still read as a list; the lead card and order carry the hierarchy */
+
+/* ---------------- hub: the lead ---------------- */
+.tr-lead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-md);
+  margin-bottom: var(--space-xl);
+}
+.tr-lead.pair {
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+}
+.tr-lead-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 15rem) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-xl);
+  padding: var(--space-lg);
+  border-radius: var(--radius-card);
+  border: var(--rule-hair) solid var(--color-rule-2);
+  background:
+    radial-gradient(120% 90% at 0% 0%, color-mix(in oklab, var(--board-light) 9%, transparent), transparent 62%),
+    var(--color-panel);
+  color: var(--color-ink-2);
+  text-decoration: none;
+  transition: transform var(--dur-short) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+}
+.tr-lead-card:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in oklab, var(--color-accent) 40%, transparent);
+}
+.tr-lead-card:active {
+  transform: translateY(0);
+}
+.tr-lead-card:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.tr-lead:not(.pair) .tr-lead-card.main {
+  grid-template-columns: minmax(0, 15rem) minmax(0, 1fr);
+}
+.tr-lead:not(.pair) .tr-lead-body {
+  display: grid;
+  grid-template-columns: auto minmax(0, 36rem);
+  column-gap: var(--space-xl);
+  row-gap: var(--space-xs);
+  align-items: start;
+  justify-content: start;
+}
+.tr-lead:not(.pair) .tr-lead-figure {
+  grid-row: 1 / span 3;
+  align-self: center;
+}
+.tr-lead:not(.pair) .tr-lead-body .btn {
+  justify-self: start;
+}
+.tr-lead-card.side {
+  grid-template-columns: minmax(0, 8rem) minmax(0, 1fr);
+  gap: var(--space-lg);
+  background: var(--color-panel);
+  color: var(--color-ink);
+}
+.tr-lead-board {
+  display: block;
+  min-width: 0;
+}
+.tr-lead-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-xs);
+  min-width: 0;
+  font-size: var(--text-sm);
+}
+.tr-lead-body b {
+  color: var(--color-ink);
+  font-weight: 500;
+  font-size: var(--text-xl);
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  overflow-wrap: break-word;
+}
+.tr-lead-card.side .tr-lead-body b {
+  font-size: var(--text-md);
+}
+.tr-lead-body .muted {
+  max-width: 44ch;
+}
+.tr-lead-body .btn {
+  margin-top: var(--space-sm);
+}
+.tr-lead-figure {
+  font-variant-numeric: tabular-nums;
+  font-size: calc(var(--text-3xl) * 2.2);
+  color: var(--color-ink);
+  letter-spacing: -0.04em;
+  line-height: 0.95;
+}
+.tr-lead-card.side .tr-lead-figure {
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-3xl);
+  letter-spacing: -0.03em;
+}
+.tr-lead-figure small {
+  font-size: 45%;
+  color: var(--color-muted);
+  margin-left: 0.1em;
+}
+
+/* ---------------- hub: the exercises ---------------- */
+.tr-modes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 27rem), 1fr));
+  gap: var(--space-md);
+}
+.tr-mode {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 8.5rem) minmax(0, 1fr);
+  grid-template-areas:
+    "board body"
+    "board foot";
+  grid-template-rows: auto 1fr;
+  column-gap: var(--space-lg);
+  row-gap: var(--space-sm);
+  padding: var(--space-md);
+  border-radius: var(--radius-card);
+  border: var(--rule-hair) solid var(--color-rule-2);
+  background: var(--color-panel);
+  transition: transform var(--dur-short) var(--ease-out), border-color var(--dur-micro) var(--ease-out),
+    background-color var(--dur-micro) var(--ease-out);
+}
+.tr-mode:not(.off):hover {
+  transform: translateY(-2px);
+  border-color: var(--color-rule);
+  background: var(--color-panel-hover);
+}
+.tr-mode.rec {
+  border-color: color-mix(in oklab, var(--color-accent) 30%, transparent);
+}
+.tr-mode.off {
+  background: transparent;
+  color: var(--color-muted-2);
+}
+.tr-mode-board {
+  grid-area: board;
+  display: block;
+  min-width: 0;
+  align-self: start;
+}
+.tr-board-blank {
+  display: block;
+  aspect-ratio: 1;
+  border-radius: var(--radius-mini-board);
+  border: var(--rule-hair) dashed var(--color-rule);
+}
+.tr-mode-body {
+  grid-area: body;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  min-width: 0;
+}
+.mode-name {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-sm);
+  margin: 0;
+  color: var(--color-ink);
+  font-weight: 500;
+  font-size: var(--text-lg);
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+.tr-mode.off .mode-name {
+  color: var(--color-muted);
+}
+.tr-timed {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3xs);
+  font-size: var(--text-sm);
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--color-accent-2);
+}
+.mode-desc {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+.tr-mode-foot {
+  grid-area: foot;
+  align-self: end;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--space-sm) var(--space-md);
+  min-width: 0;
+}
+.tr-mode-foot .tr-mastery {
+  grid-column: 1 / -1;
+}
+.tr-figs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-lg);
+  margin: 0;
+}
+.tr-figs > div {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: var(--space-3xs);
+}
+.tr-figs dt {
+  font-size: var(--text-xs);
+  color: var(--color-muted);
+}
+.tr-figs dd {
+  margin: 0;
+  font-size: var(--text-xl);
+  line-height: 1;
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+.tr-mode.off .tr-figs dd {
+  color: var(--color-muted-2);
+}
+/* mastered, drawn: the share of positions solved, on a hairline track */
+.tr-mastery {
+  display: block;
+  height: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--color-rule);
+  overflow: hidden;
+}
+.tr-mastery > span {
+  display: block;
+  height: 100%;
+  background: var(--c-best);
+  transform-origin: left;
+}
+.tr-mode-act {
+  font-size: var(--text-sm);
+}
+/* the whole card answers to its Start link */
+.tr-start::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-card);
+}
+.tr-mode.rec .tr-start {
+  border-color: color-mix(in oklab, var(--color-accent) 60%, transparent);
+  color: var(--color-ink);
+}
+.tr-mode:hover .tr-start {
+  background: var(--color-paper-2);
+  border-color: var(--color-muted-2);
+}
+.tr-start:focus-visible {
+  outline: 0;
+}
+.tr-start:focus-visible::after {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.footnote {
+  margin-top: var(--space-lg);
+  font-size: var(--text-xs);
+}
+
+/* ---------------- session ---------------- */
+.tr-session-head {
+  align-items: flex-end;
+}
+.tr-session-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+}
+.session-count {
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-3xl);
+  color: var(--color-ink);
+  line-height: 1;
+}
+.session-count .faint {
+  font-size: 50%;
+}
+.session-bar {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: var(--space-2xs);
+  margin-bottom: var(--space-lg);
+}
+.seg-step {
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--color-rule);
+  transform-origin: center;
+  transition: background-color var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out);
+}
+.seg-step.now {
+  background: var(--color-ink);
+  transform: scaleY(1.5);
+}
+.seg-step.solved {
+  background: var(--c-best);
+}
+.seg-step.hint {
+  background: var(--c-inaccuracy);
+}
+.seg-step.failed {
+  background: var(--c-blunder);
+}
+
+/* the trainer: board on the left, the turn, the play and the facts beside it */
+.trainer {
+  display: grid;
+  grid-template-columns: minmax(0, 600px) minmax(300px, 1fr);
+  grid-template-areas:
+    "board head"
+    "board play"
+    "board more";
+  grid-template-rows: auto auto 1fr;
+  column-gap: var(--space-xl);
+  row-gap: var(--space-lg);
+  align-items: start;
+}
+.trainer-head {
+  grid-area: head;
+  min-width: 0;
+}
+.trainer-board {
+  grid-area: board;
+  position: relative;
+  min-width: 0;
+}
+.trainer-play {
+  grid-area: play;
+  min-width: 0;
+}
+.trainer-more {
+  grid-area: more;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-md);
+  min-width: 0;
+}
+.trainer-turn-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+.trainer-turn {
+  margin: 0;
+  font-size: var(--text-2xl);
+  color: var(--color-ink);
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+.trainer-turn-row .piece-dot {
+  width: 16px;
+  height: 16px;
+}
+.trainer-task {
+  margin: var(--space-xs) 0 0;
+  font-size: var(--text-md);
+}
+
+/* the board answers a move: a ring in the move's colour settles round it */
+.trainer-board::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 16px;
+  border: 2px solid var(--c-best);
+  opacity: 0;
+  transform: scale(1.02);
+  pointer-events: none;
+  transition: opacity var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out);
+}
+.trainer-board.solved::after,
+.trainer-board.settled::after {
+  opacity: 1;
+  transform: scale(1);
+}
+.trainer-board.settled::after {
+  border-color: var(--c-inaccuracy);
+}
+.trainer-board.missed::after {
+  border-color: var(--c-blunder);
+  opacity: 1;
+  transform: scale(1);
+}
+/* the ring replaces the shared box-shadow pulse */
+.trainer .trainer-board.solved .board-wrap {
+  animation: none;
+}
+
+.trainer-progress {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2xs);
+  margin-bottom: var(--space-md);
+  align-items: center;
+}
+.trainer-progress .step {
+  border-radius: var(--radius-sm);
+  padding: var(--space-3xs) var(--space-sm);
+  font-family: var(--font-outlier);
+  font-size: var(--text-sm);
+  background: var(--color-paper-2);
+}
+.trainer-progress .step.you {
+  color: var(--color-ink);
+  box-shadow: inset 0 -2px 0 var(--c-best);
+}
+.trainer-progress .step.engine {
+  color: var(--color-muted);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .trainer-progress .step {
+    animation: tr-in var(--dur-short) var(--ease-out);
+  }
+}
+
+/* status: the one line that tells you how the move went, tinted by the result */
+.trainer .status-line {
+  display: flex;
+  align-items: center;
+  min-height: 56px;
+  margin: 0;
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-ctl);
+  background: var(--color-paper-2);
+  font-size: var(--text-md);
+  line-height: 1.4;
+  transition: background-color var(--dur-short) var(--ease-out);
+}
+.trainer .status-line > span {
+  display: block;
+}
+.trainer .status-line > span > svg {
+  display: inline-block;
+  vertical-align: -0.2em;
+  margin-right: var(--space-xs);
+}
+.trainer .status-line .ok {
+  color: var(--c-best);
+}
+.trainer .status-line .bad {
+  color: var(--c-blunder);
+}
+.trainer .status-line b.best {
+  color: var(--c-best);
+  font-family: var(--font-outlier);
+}
+.trainer.is-done .status-line {
+  background: color-mix(in oklab, var(--c-best) 13%, var(--color-paper-2));
+}
+.trainer.is-wrong .status-line,
+.trainer.is-timeout .status-line {
+  background: color-mix(in oklab, var(--c-blunder) 14%, var(--color-paper-2));
+}
+.trainer.is-revealed .status-line {
+  background: color-mix(in oklab, var(--c-best) 7%, var(--color-paper-2));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .trainer .status-line > span {
+    animation: tr-in var(--dur-short) var(--ease-out);
+  }
+  .trainer .status-line .ok svg {
+    animation: tr-pop var(--dur-long) var(--ease-spring);
+  }
+}
+@keyframes tr-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@keyframes tr-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+.trainer-play .actions {
+  margin-top: var(--space-md);
+  flex-wrap: wrap;
+}
+
+.timer {
+  border-radius: var(--radius-sm);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  padding: var(--space-3xs) var(--space-xs);
+  background: var(--color-paper-2);
+  color: var(--color-ink);
+  font-size: var(--text-lg);
+  transition: color var(--dur-short) var(--ease-out), background-color var(--dur-short) var(--ease-out);
+}
+.timer.low {
+  color: var(--c-blunder);
+  background: color-mix(in oklab, var(--c-blunder) 14%, var(--color-paper-2));
+}
+.facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-xs) var(--space-lg);
+  width: 100%;
+  margin: 0;
+  padding: var(--space-md) 0;
+  border-top: var(--rule-hair) solid var(--color-rule);
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+  font-size: var(--text-sm);
+}
+.facts dt {
+  color: var(--color-muted);
+  font-weight: 500;
+}
+.facts dd {
+  margin: 0;
+  color: var(--color-ink-2);
+  min-width: 0;
+}
+.facts dd.row {
+  flex-wrap: wrap;
+}
+
+/* ---------------- session results ---------------- */
+.figures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-bottom: var(--space-lg);
+}
+.figures > div {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  padding: 0 var(--space-lg) var(--space-md);
+  border-left: var(--rule-hair) solid var(--color-rule);
+}
+.figures > div:first-child {
+  border-left: 0;
+  padding-left: 0;
+}
+.figure-value {
+  font-variant-numeric: tabular-nums;
+  font-size: calc(var(--text-3xl) * 1.6);
+  color: var(--color-ink);
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+.tr-tally .solved .figure-value {
+  color: var(--c-best);
+}
+.tr-tally .hint .figure-value {
+  color: var(--c-inaccuracy);
+}
+.tr-tally .failed .figure-value {
+  color: var(--c-blunder);
+}
+.figure-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+.tr-again {
+  flex-wrap: wrap;
+  margin-bottom: var(--space-xl);
+}
+.tr-results {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  gap: var(--space-md);
+}
+.tr-results li {
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr);
+  grid-template-areas:
+    "board move"
+    "board opening"
+    "board outcome"
+    "board link";
+  align-content: start;
+  column-gap: var(--space-md);
+  row-gap: var(--space-2xs);
+  padding: var(--space-sm);
+  border-radius: var(--radius-card);
+  border: var(--rule-hair) solid var(--color-rule-2);
+  background: var(--color-panel);
+}
+.tr-result-board {
+  grid-area: board;
+  display: block;
+  min-width: 0;
+}
+.tr-result-move {
+  grid-area: move;
+  color: var(--color-ink);
+  flex-wrap: wrap;
+}
+.tr-result-opening {
+  grid-area: opening;
+  font-size: var(--text-sm);
+}
+.tr-results .outcome {
+  grid-area: outcome;
+}
+.tr-result-link {
+  grid-area: link;
+  justify-self: start;
+  margin-left: calc(-1 * var(--space-sm));
+}
+.outcome {
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+.outcome.solved {
+  color: var(--c-best);
+}
+.outcome.hint {
+  color: var(--c-inaccuracy);
+}
+.outcome.failed {
+  color: var(--c-blunder);
+}
+
+/* ---------------- overview strip ---------------- */
+.strip {
+  margin: var(--space-xl) 0;
+  padding-top: var(--space-md);
+  border-top: var(--rule-hair) solid var(--color-rule);
+}
+.strip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-sm);
+}
+.strip-head .panel-title {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 500;
+  color: var(--color-ink);
+}
+.strip-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+}
+.strip-item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-md);
+  padding: var(--space-md) var(--space-lg);
+  border-left: var(--rule-hair) solid var(--color-rule);
+  font-size: var(--text-sm);
+  transition: background-color var(--dur-micro) var(--ease-out);
+}
+.strip-item:first-child {
+  border-left: 0;
+  padding-left: 0;
+}
+.strip-item:hover {
+  background: var(--color-panel-hover);
+}
+.strip-item:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+.strip-board {
+  flex: none;
+  width: 4.5rem;
+  transition: transform var(--dur-short) var(--ease-out);
+}
+.strip-item:hover .strip-board {
+  transform: translateY(-2px);
+}
+.strip-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  min-width: 0;
+}
+.strip-item b {
+  color: var(--color-ink);
+  font-weight: 500;
+  font-size: var(--text-md);
+  overflow-wrap: break-word;
+}
+.strip-figure {
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-2xl);
+  color: var(--color-ink-2);
+  line-height: 1;
+  margin-bottom: var(--space-2xs);
+}
+.strip-item.first .strip-figure {
+  color: var(--color-ink);
+}
+
+/* ---------------- responsive ---------------- */
+@media (max-width: 75rem) {
+  .tr-lead.pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .trainer {
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
+    column-gap: var(--space-lg);
+  }
+}
+@media (max-width: 48rem) {
+  /* a phone: turn and task above the board, the board the full width, the controls right under it */
+  .trainer {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "head"
+      "board"
+      "play"
+      "more";
+    grid-template-rows: none;
+    row-gap: var(--space-sm);
+  }
+  .trainer-turn {
+    font-size: var(--text-lg);
+  }
+  .trainer-task {
+    margin-top: var(--space-2xs);
+  }
+  .tr-session-head {
+    margin-bottom: var(--space-sm);
+  }
+  .tr-session-head .page-title {
+    font-size: var(--text-xl);
+  }
+  .tr-session-head .back-link {
+    margin-bottom: var(--space-2xs);
+  }
+  .trainer-task {
+    font-size: var(--text-sm);
+  }
+  .trainer-play .actions {
+    margin-top: var(--space-xs);
+  }
+  .trainer-play .actions .btn {
+    flex: 1 1 8rem;
+    min-height: 48px;
+  }
+  .trainer .status-line {
+    font-size: var(--text-sm);
+    min-height: 48px;
+    padding: var(--space-xs) var(--space-sm);
+  }
+  .trainer-more > .btn {
+    align-self: stretch;
+  }
+  .session-bar {
+    margin-bottom: var(--space-sm);
+  }
+  .tr-session-head {
+    flex-wrap: nowrap;
+    align-items: flex-end;
+  }
+  .tr-session-head .page-sub {
+    font-size: var(--text-sm);
+  }
+
+  .tr-lead-card,
+  .tr-lead-card.side,
+  .tr-lead:not(.pair) .tr-lead-card.main {
+    grid-template-columns: minmax(0, 7.5rem) minmax(0, 1fr);
+    gap: var(--space-md);
+    padding: var(--space-md);
+    align-items: start;
+  }
+  .tr-lead:not(.pair) .tr-lead-body {
+    display: flex;
+  }
+  .tr-mode .mode-desc {
+    font-size: var(--text-sm);
+  }
+  .tr-lead-card.main .tr-lead-figure {
+    font-variant-numeric: tabular-nums;
+    font-size: calc(var(--text-3xl) * 1.5);
+  }
+  .tr-lead-body b {
+    font-size: var(--text-lg);
+  }
+  .tr-lead-body .btn {
+    align-self: stretch;
+  }
+  .tr-mode {
+    grid-template-areas:
+      "board body"
+      "foot foot";
+    grid-template-columns: minmax(0, 5.5rem) minmax(0, 1fr);
+    column-gap: var(--space-md);
+    padding: var(--space-sm);
+  }
+  .tr-figs {
+    gap: var(--space-xs) var(--space-md);
+  }
+  .tr-figs dd {
+    font-size: var(--text-lg);
+  }
+  .figure-value {
+    font-size: var(--text-3xl);
+  }
+  .figures > div {
+    padding: 0 var(--space-sm) var(--space-sm);
+  }
+  .tr-again .btn {
+    flex: 1 1 12rem;
+  }
+  .strip-item {
+    border-left: 0;
+    border-top: var(--rule-hair) solid var(--color-rule);
+    padding-inline: 0;
+    border-radius: 0;
+  }
+  .strip-item:first-child {
+    border-top: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tr-lead-card,
+  .tr-mode,
+  .strip-board,
+  .seg-step,
+  .trainer-board::after,
+  .trainer .status-line,
+  .timer {
+    transition: none;
+  }
+  .tr-lead-card:hover,
+  .tr-mode:not(.off):hover,
+  .strip-item:hover .strip-board {
+    transform: none;
+  }
+}

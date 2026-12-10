@@ -1,8 +1,9 @@
 import { Chess, type Square } from 'chess.js'
-import { useEffect, useMemo, useState, type CSSProperties } from 'react'
-import { Chessboard, defaultArrowOptions } from 'react-chessboard'
+import { memo, useMemo, useState, type CSSProperties } from 'react'
+import { Chessboard, defaultArrowOptions, defaultPieces } from 'react-chessboard'
 import type { Color, MoveClass } from '../lib/types'
-import { ClsBadge, tint, tok } from './ui'
+import { ClsBadge } from './ui'
+import { tint, tok } from './helpers'
 
 export interface BoardArrow {
   from: string
@@ -57,7 +58,12 @@ export function Board({
 }) {
   const [selected, setSelected] = useState<string | null>(null)
   const [hover, setHover] = useState<string | null>(null)
-  useEffect(() => setSelected(null), [fen])
+  // a new position clears the selected square (state adjusted during render, not in an effect)
+  const [selFen, setSelFen] = useState(fen)
+  if (selFen !== fen) {
+    setSelFen(fen)
+    setSelected(null)
+  }
 
   const chess = useMemo(() => {
     try {
@@ -170,6 +176,79 @@ function squarePos(square: string, orientation: Color) {
   return { x: col * 12.5, y: row * 12.5 }
 }
 
-export const squareHighlight = (token: string): CSSProperties => ({
-  background: tint(token, 42),
+
+/* ---------------- mini board ---------------- */
+
+/** Reads the placement field of a FEN into 64 cells, a8..h1 row by row. No chess.js, no validation. */
+function parsePlacement(fen: string): (string | null)[] {
+  const cells: (string | null)[] = []
+  for (const ch of (fen.split(' ')[0] ?? '').replace(/\//g, '')) {
+    if (/\d/.test(ch)) for (let i = 0; i < Number(ch); i++) cells.push(null)
+    else cells.push((ch === ch.toUpperCase() ? 'w' : 'b') + ch.toUpperCase())
+  }
+  while (cells.length < 64) cells.push(null)
+  return cells.slice(0, 64)
+}
+
+/**
+ * A static, cheap thumbnail of a position: a CSS grid of 64 squares with the board's own piece set.
+ * No engine, no drag, no animation, no chess.js; safe to render dozens on one screen.
+ * Size it from its container (it fills the width and stays square) or pass `size` (any CSS length).
+ */
+export const MiniBoard = memo(function MiniBoard({
+  fen,
+  orientation = 'white',
+  highlights = {},
+  lastMove,
+  badge,
+  size,
+  label,
+  className = '',
+}: {
+  fen: string
+  orientation?: Color
+  /** square -> colour token, e.g. { e4: '--c-blunder' } */
+  highlights?: Record<string, string>
+  /** marks both squares of a move the Lichess way, as the big board does */
+  lastMove?: { from: string; to: string }
+  /** a move-class badge on one square, as on the big board */
+  badge?: { square: string; cls: MoveClass }
+  size?: number | string
+  /** accessible name; defaults to "Chess position" */
+  label?: string
+  className?: string
+}) {
+  const cells = useMemo(() => parsePlacement(fen), [fen])
+  const order = orientation === 'white' ? cells.map((_, i) => i) : cells.map((_, i) => 63 - i)
+  const badgePos = badge ? squarePos(badge.square, orientation) : undefined
+  const style: CSSProperties | undefined =
+    size !== undefined ? { width: typeof size === 'number' ? `${size}px` : size } : undefined
+  return (
+    <div className={`mini-board ${className}`} style={style} role="img" aria-label={label ?? 'Chess position'}>
+      {order.map((i) => {
+        const sq = FILES[i % 8] + String(8 - Math.floor(i / 8))
+        const dark = (Math.floor(i / 8) + (i % 8)) % 2 === 1
+        const piece = cells[i]
+        // an explicit highlight wins; otherwise the last move takes the big board's Lichess mark
+        const tintTok = highlights[sq]
+        const onLast = !!lastMove && (lastMove.from === sq || lastMove.to === sq)
+        const mark = tintTok ? tint(tintTok, 48) : onLast ? 'var(--sq-last-move)' : undefined
+        const Piece = piece ? defaultPieces[piece] : undefined
+        return (
+          <span
+            key={sq}
+            className={dark ? 'mb-sq d' : 'mb-sq'}
+            style={mark ? { boxShadow: `inset 0 0 0 100vmax ${mark}` } : undefined}
+          >
+            {Piece && <Piece />}
+          </span>
+        )
+      })}
+      {badge && badgePos && (
+        <span className="mb-badge" style={{ left: `${badgePos.x + 12.5}%`, top: `${badgePos.y}%` }} aria-hidden="true">
+          <ClsBadge cls={badge.cls} />
+        </span>
+      )}
+    </div>
+  )
 })

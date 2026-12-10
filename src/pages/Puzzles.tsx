@@ -1,13 +1,13 @@
 import { Chess } from 'chess.js'
-import { CheckCircle2, ChevronRight, Eye, Lightbulb, RotateCcw, Timer, XCircle } from 'lucide-react'
+import { CheckCircle2, Eye, Lightbulb, RotateCcw, Timer, XCircle } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { Board, squareHighlight, type BoardArrow } from '../components/Board'
-import { ClsBadge, CLASS_META, fmtDate } from '../components/ui'
+import { Board, type BoardArrow } from '../components/Board'
+import { ClsBadge } from '../components/ui'
 import { winChance } from '../lib/analysis'
 import { getInteractiveEngine, type EngineResult } from '../lib/engine'
 import { PHASE_LABEL } from '../lib/stats'
 import type { Exercise, Goal, Outcome } from '../lib/training'
-import { uciToSan } from './GameReview'
+import { CLASS_META, fmtDate, squareHighlight, uciToSan } from '../components/helpers'
 
 type Status = 'thinking' | 'idle' | 'checking' | 'reply' | 'wrong' | 'done' | 'revealed' | 'timeout'
 
@@ -62,10 +62,14 @@ export function ExercisePlayer({
     onDone(o)
   }
 
-  // the engine's answer for the current step
+  // the engine's answer for the current step; a new step drops the previous answer first
+  const [solutionFor, setSolutionFor] = useState(stepFen)
+  if (solutionFor !== stepFen) {
+    setSolutionFor(stepFen)
+    setSolution(null)
+  }
   useEffect(() => {
     let alive = true
-    setSolution(null)
     getInteractiveEngine()
       .evaluate(stepFen, 16)
       .then((r) => {
@@ -240,8 +244,24 @@ export function ExercisePlayer({
   const ended = status === 'done' || status === 'revealed' || status === 'timeout'
 
   return (
-    <div className="trainer">
-      <div className={`trainer-board ${status === 'done' && !hadError ? 'solved' : ''} ${status === 'wrong' || status === 'timeout' ? 'missed' : ''}`}>
+    <div className={`trainer is-${status}`}>
+      <div className="trainer-head">
+        <div className="trainer-turn-row">
+          <span className={`piece-dot ${ex.color}`} />
+          <h2 className="trainer-turn">{ex.color === 'white' ? 'White' : 'Black'} to move</h2>
+          <span className="spacer" />
+          {timed && (
+            <span className={`measure timer ${left <= 5 && !ended ? 'low' : ''}`}>
+              <Timer size={14} /> {left}s
+            </span>
+          )}
+        </div>
+        <p className="muted trainer-task">{task}</p>
+      </div>
+
+      <div
+        className={`trainer-board ${status === 'done' && !hadError ? 'solved' : ''} ${status === 'done' && hadError ? 'settled' : ''} ${status === 'wrong' || status === 'timeout' ? 'missed' : ''}`}
+      >
         <Board
           fen={fen}
           orientation={ex.color}
@@ -253,88 +273,76 @@ export function ExercisePlayer({
         />
       </div>
 
-      <div className="trainer-side">
-        <div className="panel">
-          <div className="row">
-            <span className={`piece-dot ${ex.color}`} />
-            <h2 className="trainer-turn">{ex.color === 'white' ? 'White' : 'Black'} to move</h2>
-            <span className="spacer" />
-            {timed && (
-              <span className={`measure timer ${left <= 5 && !ended ? 'low' : ''}`}>
-                <Timer size={14} /> {left}s
+      <div className="trainer-play">
+        {goal !== 'best' && (
+          <div className="trainer-progress" aria-label="Progress">
+            {line.map((s, i) => (
+              <span key={i} className={`step ${s.by}`}>
+                {s.san}
               </span>
-            )}
+            ))}
+            {goal === 'convert' && <span className="faint measure">{userMovesMade}/{convertMoves}</span>}
           </div>
-          <p className="muted trainer-task">{task}</p>
+        )}
 
-          {goal !== 'best' && (
-            <div className="trainer-progress" aria-label="Progress">
-              {line.map((s, i) => (
-                <span key={i} className={`step ${s.by}`}>
-                  {s.san}
-                </span>
-              ))}
-              {goal === 'convert' && <span className="faint measure">{userMovesMade}/{convertMoves}</span>}
-            </div>
+        <div className="status-line" role="status">
+          {status === 'thinking' && <span className="muted">Working out the solution</span>}
+          {status === 'idle' && line.length === 0 && (
+            <span className="muted">
+              The red arrow is what you played: <b className="ink">{ex.played}</b>. Drag or click a piece.
+            </span>
           )}
-
-          <div className="status-line" role="status">
-            {status === 'thinking' && <span className="muted">Working out the solution</span>}
-            {status === 'idle' && line.length === 0 && (
-              <span className="muted">
-                The red arrow is what you played: <b className="ink">{ex.played}</b>. Drag or click a piece.
-              </span>
-            )}
-            {status === 'idle' && line.length > 0 && <span className="muted">Good. Keep going.</span>}
-            {status === 'checking' && <span className="muted">Checking your move</span>}
-            {status === 'reply' && <span className="muted">Your opponent replies</span>}
-            {status === 'done' && (
-              <span className="ok">
-                <CheckCircle2 size={18} />
-                {hadError ? 'Solved, with misses. It will come back in review.' : hint ? 'Solved with a hint.' : 'Solved first time.'}
-              </span>
-            )}
-            {status === 'wrong' && (
-              <span className="bad">
-                <XCircle size={18} /> Not the move. {message}
-              </span>
-            )}
-            {status === 'timeout' && (
-              <span className="bad">
-                <Timer size={18} /> Time is up. The solution was <b>{solSan}</b>.
-              </span>
-            )}
-            {status === 'revealed' && (
-              <span>
-                <Eye size={16} /> Solution: <b className="best">{solSan}</b> <span className="faint">{pvSan}</span>
-              </span>
-            )}
-          </div>
-
-          <div className="row actions">
-            {status === 'wrong' && (
-              <button type="button" className="btn" onClick={retry}>
-                <RotateCcw size={15} /> Retry
-              </button>
-            )}
-            {status === 'idle' && (
-              <button type="button" className="btn" onClick={() => setHint((h) => Math.min(2, h + 1))} disabled={hint >= 2}>
-                <Lightbulb size={15} /> {hint === 0 ? 'Hint' : 'Another hint'}
-              </button>
-            )}
-            {(status === 'idle' || status === 'wrong') && (
-              <button type="button" className="btn btn-ghost" onClick={reveal}>
-                <Eye size={15} /> Show solution
-              </button>
-            )}
-            {ended && onNext && (
-              <button type="button" className="btn btn-primary" onClick={onNext}>
-                {nextLabel} <ChevronRight size={16} />
-              </button>
-            )}
-          </div>
+          {status === 'idle' && line.length > 0 && <span className="muted">Good. Keep going.</span>}
+          {status === 'checking' && <span className="muted">Checking your move</span>}
+          {status === 'reply' && <span className="muted">Your opponent replies</span>}
+          {status === 'done' && (
+            <span className="ok">
+              <CheckCircle2 size={18} />
+              {hadError ? 'Solved, with misses. It will come back in review.' : hint ? 'Solved with a hint.' : 'Solved first time.'}
+            </span>
+          )}
+          {status === 'wrong' && (
+            <span className="bad">
+              <XCircle size={18} /> Not the move. {message}
+            </span>
+          )}
+          {status === 'timeout' && (
+            <span className="bad">
+              <Timer size={18} /> Time is up. The solution was <b>{solSan}</b>.
+            </span>
+          )}
+          {status === 'revealed' && (
+            <span className="shown">
+              <Eye size={16} /> Solution: <b className="best">{solSan}</b> <span className="faint">{pvSan}</span>
+            </span>
+          )}
         </div>
 
+        <div className="row actions">
+          {status === 'wrong' && (
+            <button type="button" className="btn" onClick={retry}>
+              <RotateCcw size={15} /> Retry
+            </button>
+          )}
+          {status === 'idle' && (
+            <button type="button" className="btn" onClick={() => setHint((h) => Math.min(2, h + 1))} disabled={hint >= 2}>
+              <Lightbulb size={15} /> {hint === 0 ? 'Hint' : 'Another hint'}
+            </button>
+          )}
+          {(status === 'idle' || status === 'wrong') && (
+            <button type="button" className="btn btn-ghost" onClick={reveal}>
+              <Eye size={15} /> Show solution
+            </button>
+          )}
+          {ended && onNext && (
+            <button type="button" className="btn btn-primary" onClick={onNext}>
+              {nextLabel}
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className="trainer-more">
         <dl className="facts">
           <dt>You played</dt>
           <dd className="row">
