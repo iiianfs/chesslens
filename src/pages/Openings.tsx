@@ -1,16 +1,19 @@
 import { Chess } from 'chess.js'
-import { BookOpen, ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, Dumbbell, Lightbulb, RotateCcw, TriangleAlert } from 'lucide-react'
+import { ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, Dumbbell, Lightbulb, RotateCcw, TriangleAlert } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Board, type BoardArrow } from '../components/Board'
-import { Empty, Res, Seg, WDLBar } from '../components/ui'
+import { ClsBadge, Empty, Res, Seg, WDLBar } from '../components/ui'
 import { accColor, fmtDate, fmtPct } from '../components/helpers'
-import { commonLine, followDepth, GUIDES, guideFor, userDeviation, type OpeningGuide } from '../lib/openingGuide'
+import { commonLine, followDepth, GUIDES, guideFor, userDeviation } from '../lib/openingGuide'
 import { openingTable, opponent, wdl, type OpeningRow } from '../lib/stats'
 import { useAnalyzed } from '../lib/store'
 import type { Color, Game } from '../lib/types'
 
 type Pick = { kind: 'mine'; name: string } | { kind: 'guide'; id: string }
 type Sort = 'games' | 'best' | 'worst'
+
+/** On a phone the list shows this many openings before "Show all", so the guide stays near the top. */
+const PHONE_ROWS = 5
 
 const scoreTone = (s: number) => (s >= 55 ? 'var(--win)' : s <= 45 ? 'var(--loss)' : 'var(--color-ink)')
 const moveLabel = (i: number) => (i % 2 === 0 ? `${i / 2 + 1}.` : `${Math.floor(i / 2) + 1}...`)
@@ -33,9 +36,17 @@ export function OpeningsPage() {
     [rows],
   )
   const [pick, setPick] = useState<Pick | null>(null)
+  const [showAll, setShowAll] = useState(false)
   const changeColor = (c: Color) => {
     setColor(c)
     setPick(null)
+  }
+  // on a phone the list sits above the guide, so a pick brings the guide into view
+  const choose = (p: Pick) => {
+    setPick(p)
+    if (!window.matchMedia('(max-width: 60rem)').matches) return
+    const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    setTimeout(() => document.getElementById('op-guide')?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' }), 40)
   }
   const current: Pick | null = pick ?? (rows[0] ? { kind: 'mine', name: rows[0].name } : null)
 
@@ -63,9 +74,9 @@ export function OpeningsPage() {
       </div>
 
       <div className="openings">
-        <aside className="op-list" aria-label="Your openings">
+        <aside className={`op-list ${showAll ? 'all' : ''}`} aria-label="Your openings">
           <div className="op-list-head">
-            <h2 className="panel-title">Your openings</h2>
+            <h2 className="op-h">Your openings</h2>
             <Seg
               value={sort}
               onChange={setSort}
@@ -77,33 +88,44 @@ export function OpeningsPage() {
             />
           </div>
           {rows.length ? (
-            rows.map((r) => (
-              <OpeningItem
-                key={r.name}
-                row={r}
-                guide={guideFor(r.name)}
-                study={r.name === studyFirst}
-                on={current?.kind === 'mine' && current.name === r.name}
-                onPick={() => setPick({ kind: 'mine', name: r.name })}
-              />
-            ))
+            <ol className="op-rows">
+              {rows.map((r, i) => (
+                <li key={r.name} className={i >= PHONE_ROWS ? 'op-extra' : undefined}>
+                  <OpeningItem
+                    row={r}
+                    study={r.name === studyFirst}
+                    on={current?.kind === 'mine' && current.name === r.name}
+                    onPick={() => choose({ kind: 'mine', name: r.name })}
+                  />
+                </li>
+              ))}
+            </ol>
           ) : (
             <Empty>No games with this colour yet.</Empty>
           )}
+          {rows.length > PHONE_ROWS && (
+            <button type="button" className="btn btn-sm op-show-all" onClick={() => setShowAll((v) => !v)} aria-expanded={showAll}>
+              {showAll ? 'Show fewer' : `Show all ${rows.length}`}
+            </button>
+          )}
           {more.length > 0 && (
             <>
-              <h2 className="panel-title op-more-title">More openings to learn</h2>
+              <h2 className="op-h op-more-title">More openings to learn</h2>
               <div className="op-more">
-                {more.map((g) => (
-                  <button
-                    type="button"
-                    key={g.id}
-                    className={`op-chip ${current?.kind === 'guide' && current.id === g.id ? 'on' : ''}`}
-                    onClick={() => setPick({ kind: 'guide', id: g.id })}
-                  >
-                    {g.name}
-                  </button>
-                ))}
+                {more.map((g) => {
+                  const on = current?.kind === 'guide' && current.id === g.id
+                  return (
+                    <button
+                      type="button"
+                      key={g.id}
+                      className={`op-chip ${on ? 'on' : ''}`}
+                      onClick={() => choose({ kind: 'guide', id: g.id })}
+                      aria-pressed={on}
+                    >
+                      {g.name}
+                    </button>
+                  )
+                })}
               </div>
             </>
           )}
@@ -118,41 +140,26 @@ export function OpeningsPage() {
             avg={total.score}
           />
         ) : (
-          <div className="panel">
-            <Empty>Pick an opening to study.</Empty>
-          </div>
+          <Empty>Pick an opening to study.</Empty>
         )}
       </div>
     </>
   )
 }
 
-function OpeningItem({
-  row,
-  guide,
-  study,
-  on,
-  onPick,
-}: {
-  row: OpeningRow
-  guide?: OpeningGuide
-  study: boolean
-  on: boolean
-  onPick: () => void
-}) {
+function OpeningItem({ row, study, on, onPick }: { row: OpeningRow; study: boolean; on: boolean; onPick: () => void }) {
   return (
     <button type="button" className={`op-item ${on ? 'on' : ''}`} onClick={onPick} aria-pressed={on}>
-      <span className="op-item-main">
-        <span className="op-name">{row.name}</span>
-        <span className="op-tags">
-          <span className="faint">{row.games} games</span>
-          {guide && <span className="chip">Guide</span>}
-          {study && <span className="chip study">Study first</span>}
-        </span>
-        <WDLBar w={row} height={6} />
-      </span>
+      <span className="op-name">{row.name}</span>
       <span className="op-score measure" style={{ color: scoreTone(row.score) }}>
         {fmtPct(row.score)}
+      </span>
+      <span className="op-meta">
+        <span className="measure">{row.games}</span> {row.games === 1 ? 'game' : 'games'}
+        {study && <span className="op-study-first">Study first</span>}
+      </span>
+      <span className="op-bar">
+        <WDLBar w={row} height={4} />
       </span>
     </button>
   )
@@ -226,9 +233,9 @@ function OpeningGuideView({ pick, row, color, avg }: { pick: Pick; row?: Opening
       : `Here you face it as ${color}: know the main line so it holds no surprises.`
 
   return (
-    <section className="op-guide" aria-label={`${name} guide`}>
-      <header className="op-guide-head panel">
-        <div>
+    <section className="op-guide" id="op-guide" aria-label={`${name} guide`}>
+      <header className="op-guide-head">
+        <div className="op-guide-title">
           <h2 className="op-title">{guide?.name ?? name}</h2>
           <p className="muted op-sub">
             {guide && pick.kind === 'mine' && guide.name !== name ? `From your games: ${name}. ` : ''}
@@ -236,39 +243,37 @@ function OpeningGuideView({ pick, row, color, avg }: { pick: Pick; row?: Opening
           </p>
         </div>
         {row ? (
-          <div className="op-figures">
-            <div>
-              <span className="op-big measure" style={{ color: scoreTone(row.score) }}>
+          <dl className="op-figures">
+            <div className="op-fig">
+              <dt>Your score</dt>
+              <dd className="op-big measure" style={{ color: scoreTone(row.score) }}>
                 {fmtPct(row.score)}
-              </span>
-              <span className="op-fig-label">
-                Your score
-                {row.games >= 3 && Math.abs(row.score - avg) >= 5 && (
-                  <span className={row.score > avg ? 'delta-up' : 'delta-down'}>
-                    {' '}
-                    {row.score > avg ? '+' : ''}
-                    {Math.round(row.score - avg)} vs average
-                  </span>
-                )}
-              </span>
+              </dd>
+              {row.games >= 3 && Math.abs(row.score - avg) >= 5 && (
+                <dd className={`op-fig-sub ${row.score > avg ? 'delta-up' : 'delta-down'}`}>
+                  {row.score > avg ? '+' : ''}
+                  {Math.round(row.score - avg)} vs average
+                </dd>
+              )}
             </div>
-            <div>
-              <span className="op-big measure">{row.games}</span>
-              <span className="op-fig-label">
-                {row.wins} W, {row.draws} D, {row.losses} L
-              </span>
+            <div className="op-fig">
+              <dt>Games</dt>
+              <dd className="op-big measure">{row.games}</dd>
+              <dd className="op-fig-sub">
+                <span className="op-w">{row.wins} W</span>, {row.draws} D, <span className="op-l">{row.losses} L</span>
+              </dd>
             </div>
             {analysed.length > 0 && (
-              <div>
-                <span className="op-big measure" style={{ color: accColor(row.accuracy) }}>
+              <div className="op-fig">
+                <dt>Accuracy</dt>
+                <dd className="op-big measure" style={{ color: accColor(row.accuracy) }}>
                   {row.accuracy.toFixed(0)}
-                </span>
-                <span className="op-fig-label">Accuracy</span>
+                </dd>
               </div>
             )}
-          </div>
+          </dl>
         ) : (
-          <span className="chip">Not in your games yet</span>
+          <p className="op-not-yet muted">Not in your games yet</p>
         )}
       </header>
 
@@ -278,7 +283,7 @@ function OpeningGuideView({ pick, row, color, avg }: { pick: Pick; row?: Opening
         <div className="op-study">
           <div className="op-board">
             <Board fen={fens[ply]} orientation={color} arrows={arrows} lastMove={ply > 0 ? ucis[ply - 1] : undefined} id="opening" />
-            <div className="board-controls">
+            <div className="board-controls op-controls">
               <button type="button" className="btn btn-icon" onClick={() => setPly(0)} aria-label="Start" title="Start">
                 <ChevronFirst size={18} />
               </button>
@@ -313,8 +318,8 @@ function OpeningGuideView({ pick, row, color, avg }: { pick: Pick; row?: Opening
           </div>
 
           <div className="op-side">
-            <div className="panel">
-              <h3 className="panel-title">{fromGames ? 'Your usual line' : 'Main line'}</h3>
+            <div className="op-sec">
+              <h3 className="op-h">{fromGames ? 'Your usual line' : 'Main line'}</h3>
               {line.length ? (
                 <ol className="line-moves">
                   {line.map((san, i) => (
@@ -323,6 +328,7 @@ function OpeningGuideView({ pick, row, color, avg }: { pick: Pick; row?: Opening
                         type="button"
                         className={`line-mv ${ply === i + 1 ? 'on' : ''} ${(i % 2 === 0) === (color === 'white') ? 'mine' : ''}`}
                         onClick={() => setPly(i + 1)}
+                        aria-pressed={ply === i + 1}
                       >
                         {i % 2 === 0 && <span className="faint measure">{i / 2 + 1}.</span>}
                         {san}
@@ -339,9 +345,9 @@ function OpeningGuideView({ pick, row, color, avg }: { pick: Pick; row?: Opening
             </div>
 
             {deviation && (
-              <div className="panel op-callout">
-                <h3 className="panel-title">
-                  <TriangleAlert size={15} /> Where you leave the book
+              <div className="op-callout">
+                <h3 className="op-h">
+                  <TriangleAlert size={15} aria-hidden="true" /> Where you leave the book
                 </h3>
                 <p>
                   On move {Math.floor(deviation.ply / 2) + 1} you usually play <b className="ink">{deviation.played}</b> (
@@ -354,10 +360,8 @@ function OpeningGuideView({ pick, row, color, avg }: { pick: Pick; row?: Opening
             )}
 
             {guide && (
-              <div className="panel">
-                <h3 className="panel-title">
-                  <Lightbulb size={15} /> Key ideas
-                </h3>
+              <div className="op-sec">
+                <h3 className="op-h">Key ideas</h3>
                 <ul className="ideas">
                   {guide.ideas.map((t) => (
                     <li key={t}>{t}</li>
@@ -365,16 +369,16 @@ function OpeningGuideView({ pick, row, color, avg }: { pick: Pick; row?: Opening
                 </ul>
                 {guide.watch && (
                   <p className="watch">
-                    <TriangleAlert size={14} /> <span>{guide.watch}</span>
+                    <TriangleAlert size={14} aria-hidden="true" /> <span>{guide.watch}</span>
                   </p>
                 )}
               </div>
             )}
 
-            <div className="panel flush">
-              <h3 className="panel-title">Your games from this position</h3>
+            <div className="op-sec">
+              <h3 className="op-h">Your games from this position</h3>
               {here.length ? (
-                <table className="table">
+                <table className="table op-next">
                   <thead>
                     <tr>
                       <th>Move</th>
@@ -386,13 +390,17 @@ function OpeningGuideView({ pick, row, color, avg }: { pick: Pick; row?: Opening
                   <tbody>
                     {here.map((m) => (
                       <tr key={m.san}>
-                        <td>
+                        <td className="op-next-mv">
                           <span className="faint measure">{moveLabel(ply)}</span> <b className="ink">{m.san}</b>
-                          {m.san === line[ply] && <span className="chip book-chip">Book</span>}
+                          {m.san === line[ply] && (
+                            <span className="op-book" title="The book move">
+                              <ClsBadge cls="book" size={16} />
+                            </span>
+                          )}
                         </td>
                         <td className="r measure">{m.games}</td>
-                        <td style={{ width: 110 }}>
-                          <WDLBar w={m} height={6} />
+                        <td className="op-next-bar">
+                          <WDLBar w={m} height={4} />
                         </td>
                         <td className="r measure" style={{ color: scoreTone(m.score) }}>
                           {fmtPct(m.score)}
@@ -402,7 +410,7 @@ function OpeningGuideView({ pick, row, color, avg }: { pick: Pick; row?: Opening
                   </tbody>
                 </table>
               ) : (
-                <p className="muted op-pad">None of your games as {color} reached this position.</p>
+                <p className="muted">None of your games as {color} reached this position.</p>
               )}
             </div>
           </div>
@@ -410,26 +418,26 @@ function OpeningGuideView({ pick, row, color, avg }: { pick: Pick; row?: Opening
       )}
 
       {games.length > 0 && (
-        <div className="panel flush">
-          <h3 className="panel-title">Your recent games in this opening</h3>
-          <table className="table">
+        <div className="op-sec op-recent">
+          <h3 className="op-h">Your recent games in this opening</h3>
+          <table className="table op-recent-table">
             <tbody>
               {[...games]
                 .sort((a, b) => b.playedAt - a.playedAt)
                 .slice(0, 6)
                 .map((g) => (
                   <tr key={g.id} className="clickable" onClick={() => (window.location.hash = `#/game/${g.id}`)}>
-                    <td style={{ width: 34 }}>
+                    <td className="op-rc-res">
                       <Res r={g.result} />
                     </td>
-                    <td>
+                    <td className="op-rc-opp">
                       <a className="ink" href={`#/game/${g.id}`} onClick={(e) => e.stopPropagation()}>
                         vs {opponent(g).name}
                       </a>{' '}
                       <span className="faint measure">{opponent(g).rating}</span>
                     </td>
-                    <td className="muted">{g.opening.name}</td>
-                    <td className="r faint">{fmtDate(g.playedAt)}</td>
+                    <td className="muted op-rc-open">{g.opening.name}</td>
+                    <td className="r faint op-rc-date">{fmtDate(g.playedAt)}</td>
                   </tr>
                 ))}
             </tbody>
@@ -521,10 +529,8 @@ function LineDrill({ line, ucis, color, onExit }: { line: string[]; ucis: string
         <Board fen={fen} orientation={color} onMove={onMove} arrows={arrows} lastMove={ply > 0 ? ucis[ply - 1] : undefined} id="drill" />
       </div>
       <div className="op-side">
-        <div className="panel">
-          <h3 className="panel-title">
-            <BookOpen size={15} /> Practise the line
-          </h3>
+        <div className="op-sec">
+          <h3 className="op-h">Practise the line</h3>
           <div className="drill-progress" aria-label="Progress">
             {line.map((san, i) => (
               <span key={i} className={`step ${i < ply ? ((i % 2 === 0) === (color === 'white') ? 'you' : 'engine') : ''}`}>

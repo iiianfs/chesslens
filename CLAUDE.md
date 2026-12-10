@@ -36,7 +36,7 @@ The look was built with the Hallmark skill (dark warm "Rim" theme, one orange ac
 
 For a Hallmark pass, name it (`/hallmark audit src` or `/hallmark redesign ...`); `.hallmark/` (git-ignored) holds its log.
 
-The Openings page (study guide + drill, `lib/openingGuide.ts`) predates the redesign and still uses the older boxed style.
+The Openings page (study guide + drill, `lib/openingGuide.ts`) follows the same system: an open ruled list, a figures band, rule-separated sections, one tinted callout.
 
 ## Deploy
 

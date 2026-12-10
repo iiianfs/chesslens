@@ -1,89 +1,125 @@
-/* ---------------- openings guide: the study list, the study board, the drill (kept from main) ---------------- */
+/* Hallmark · redesign: full · genre: modern-minimal · theme: Rim (kept) · shape: app screen · scope: app · v2.0.0
+ * critique: the guide was a stack of boxed panels with a Guide pill on every row, a Study-first pill and a box inside a box;
+ * now an open ruled index on the left, an open title with a figures band, the board beside rule-separated sections,
+ * one tinted callout for where the user leaves the book. On a phone the guide follows five openings, not fourteen cards.
+ * built: the project · redesign: full (openings guide) */
+/* ---------------- openings guide: the study list, the study board, the drill ---------------- */
+
 .openings {
   display: grid;
-  grid-template-columns: minmax(260px, 320px) minmax(0, 1fr);
-  gap: var(--space-lg);
+  grid-template-columns: minmax(240px, 300px) minmax(0, 1fr);
+  gap: var(--space-2xl);
   align-items: start;
 }
+
+/* quiet section heads shared by the list and the guide */
+.op-h {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  max-width: none;
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: 500;
+  color: var(--color-ink);
+  letter-spacing: -0.01em;
+}
+
+/* ---------------- the list: an open, ruled index ---------------- */
 .op-list {
   position: sticky;
   top: var(--space-md);
   display: flex;
   flex-direction: column;
-  gap: var(--space-2xs);
+  gap: var(--space-sm);
   max-height: calc(100vh - var(--space-xl));
   overflow: auto;
   padding-right: var(--space-2xs);
+  scrollbar-width: thin;
 }
 .op-list-head {
   display: flex;
   flex-direction: column;
-  gap: var(--space-xs);
-  margin-bottom: var(--space-xs);
+  gap: var(--space-sm);
 }
-.op-list-head .panel-title {
+.op-rows {
   margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: var(--rule-hair) solid var(--color-rule);
+}
+.op-rows li {
+  border-bottom: var(--rule-hair) solid var(--color-rule-2);
 }
 .op-item {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--space-sm);
+  grid-template-areas:
+    "name score"
+    "meta meta"
+    "bar bar";
+  align-items: baseline;
+  column-gap: var(--space-sm);
+  row-gap: var(--space-2xs);
   width: 100%;
-  padding: var(--space-sm) var(--space-md);
-  border: var(--rule-hair) solid var(--color-rule-2);
-  border-radius: var(--radius-ctl);
-  background: var(--color-panel);
+  min-height: 44px;
+  padding: var(--space-sm) var(--space-xs);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
   color: var(--color-ink-2);
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: border-color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+  transition: background-color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
 }
 .op-item:hover {
-  background: var(--color-panel-hover);
-  border-color: var(--color-rule);
+  background: var(--color-hover);
+}
+.op-item:active {
+  transform: scale(var(--press-scale));
 }
 .op-item.on {
-  border-color: color-mix(in oklab, var(--color-accent) 60%, transparent);
-  background: color-mix(in oklab, var(--color-accent) 10%, var(--color-panel));
+  background: var(--color-select);
 }
-.op-item:focus-visible,
-.op-chip:focus-visible,
-.line-mv:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
-}
-.op-item-main {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2xs);
-  min-width: 0;
+.op-item.on .op-name {
+  color: var(--color-ink);
 }
 .op-name {
-  color: var(--color-ink);
+  grid-area: name;
+  min-width: 0;
   font-weight: 500;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.op-tags {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2xs);
-  flex-wrap: wrap;
-  font-size: var(--text-xs);
-}
-.chip.study {
-  border-color: color-mix(in oklab, var(--loss) 50%, transparent);
-  background: color-mix(in oklab, var(--loss) 14%, transparent);
+  color: var(--color-ink-2);
+  overflow-wrap: break-word;
 }
 .op-score {
-  font-size: var(--text-xl);
+  grid-area: score;
+  font-size: var(--text-lg);
   font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.op-meta {
+  grid-area: meta;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  font-size: var(--text-xs);
+  color: var(--color-muted-2);
+}
+.op-study-first {
+  color: var(--loss);
+  font-weight: 500;
+}
+.op-bar {
+  grid-area: bar;
+  padding-top: var(--space-3xs);
+}
+.op-show-all {
+  display: none;
+  align-self: flex-start;
 }
 .op-more-title {
-  margin: var(--space-lg) 0 var(--space-2xs);
+  margin-top: var(--space-md);
 }
 .op-more {
   display: flex;
@@ -103,81 +139,137 @@
   transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
 }
 .op-chip:hover {
-  background: var(--color-panel-hover);
+  background: var(--color-hover);
+  border-color: var(--color-muted-2);
 }
 .op-chip.on {
   border-color: var(--color-accent);
+  background: var(--color-select);
   color: var(--color-ink);
-  background: color-mix(in oklab, var(--color-accent) 14%, transparent);
 }
+.op-item:focus-visible,
+.op-chip:focus-visible,
+.line-mv:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+  transition: none;
+}
+
+/* ---------------- the guide: an open title, a figures band ---------------- */
 .op-guide {
   display: flex;
   flex-direction: column;
-  gap: var(--space-md);
+  gap: var(--space-xl);
   min-width: 0;
+  scroll-margin-top: var(--space-md);
 }
 .op-guide-head {
   display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: var(--space-lg);
   flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-lg) var(--space-2xl);
+  padding-bottom: var(--space-lg);
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+}
+.op-guide-title {
+  flex: 1 1 22rem;
+  min-width: 0;
 }
 .op-title {
-  font-size: var(--text-2xl);
-  color: var(--color-ink);
-  letter-spacing: -0.03em;
-  max-width: none;
+  max-width: 24ch;
+  font-size: var(--text-figure);
+  letter-spacing: var(--tracking-display);
+  line-height: 1.05;
 }
 .op-sub {
-  margin-top: var(--space-2xs);
-  font-size: var(--text-sm);
+  margin-top: var(--space-xs);
   max-width: 56ch;
 }
 .op-figures {
   display: flex;
-  gap: var(--space-xl);
+  gap: 0;
+  margin: 0;
 }
-.op-figures > div {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3xs);
+.op-fig {
+  display: grid;
+  grid-template-rows: auto auto auto;
+  align-content: start;
+  row-gap: var(--space-2xs);
+  min-width: 0;
+  padding: 0 var(--space-lg);
+  border-left: var(--rule-hair) solid var(--color-rule-2);
+}
+.op-fig:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+.op-fig dt {
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+.op-fig dd {
+  margin: 0;
 }
 .op-big {
   font-size: var(--text-3xl);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
   line-height: 1;
   color: var(--color-ink);
-  font-variant-numeric: tabular-nums;
 }
-.op-fig-label {
+.op-fig:first-child .op-big {
+  font-size: calc(var(--text-3xl) * 1.5);
+}
+.op-fig-sub {
   font-size: var(--text-xs);
-  color: var(--color-muted);
-  white-space: nowrap;
+  color: var(--color-muted-2);
 }
+.op-w {
+  color: var(--win);
+}
+.op-l {
+  color: var(--loss);
+}
+.op-not-yet {
+  font-size: var(--text-sm);
+}
+
+/* ---------------- study: the board, and open sections beside it ---------------- */
 .op-study {
   display: grid;
-  grid-template-columns: minmax(0, 480px) minmax(0, 1fr);
-  gap: var(--space-lg);
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: var(--space-xl);
   align-items: start;
 }
 .op-board {
+  position: sticky;
+  top: var(--space-md);
   min-width: 0;
+}
+.op-controls {
+  margin-top: var(--space-sm);
 }
 .op-side {
   display: flex;
   flex-direction: column;
-  gap: var(--space-sm);
+  gap: var(--space-lg);
   min-width: 0;
 }
-.op-side .panel.flush > .panel-title,
-.op-guide > .panel.flush > .panel-title {
-  margin: 0;
-  padding: var(--space-sm) var(--space-md);
-  border-bottom: var(--rule-hair) solid var(--color-rule-2);
+.op-sec {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  padding-top: var(--space-md);
+  border-top: var(--rule-hair) solid var(--color-rule);
+  min-width: 0;
 }
-.op-side .panel-title {
-  justify-content: flex-start;
+.op-side > .op-sec:first-child {
+  padding-top: 0;
+  border-top: 0;
 }
+
+/* the main line, as a flow of moves */
 .line-moves {
   display: flex;
   flex-wrap: wrap;
@@ -190,13 +282,13 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2xs);
-  min-height: 30px;
+  min-height: 32px;
   padding: 0 var(--space-xs);
   border: 0;
   border-radius: var(--radius-sm);
   background: transparent;
   color: var(--color-muted);
-  font: inherit;
+  font-family: var(--font-outlier);
   font-size: var(--text-sm);
   cursor: pointer;
   transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
@@ -206,60 +298,98 @@
   font-weight: 500;
 }
 .line-mv:hover {
-  background: var(--color-panel-hover);
+  background: var(--color-hover);
 }
 .line-mv.on {
-  background: color-mix(in oklab, var(--color-accent) 18%, transparent);
-  color: var(--color-ink);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+}
+.line-mv.on .faint {
+  color: inherit;
+  opacity: 0.7;
 }
 .op-note {
-  margin-top: var(--space-sm);
   font-size: var(--text-sm);
 }
+
+/* the one tinted object: where the user leaves the book */
 .op-callout {
-  border-color: color-mix(in oklab, var(--c-inaccuracy) 40%, transparent);
-  background: color-mix(in oklab, var(--c-inaccuracy) 6%, var(--color-panel));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  padding: var(--space-md) var(--space-lg);
+  border-radius: var(--radius-card);
+  background: color-mix(in oklab, var(--c-inaccuracy) 9%, var(--color-paper));
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--c-inaccuracy) 30%, transparent);
+}
+.op-callout .op-h svg,
+.watch svg {
+  flex: none;
+  color: var(--c-inaccuracy);
 }
 .op-callout p {
   font-size: var(--text-sm);
-  margin-bottom: var(--space-sm);
+  color: var(--color-ink-2);
 }
-.op-callout .panel-title svg,
-.watch svg {
-  color: var(--c-inaccuracy);
-}
+
+/* key ideas: a plain list and a plain warning line, no box inside a box */
 .ideas {
-  margin: 0;
-  padding-left: var(--space-md);
   display: flex;
   flex-direction: column;
   gap: var(--space-xs);
+  margin: 0;
+  padding-left: var(--space-md);
   font-size: var(--text-sm);
+  color: var(--color-ink-2);
 }
 .ideas li::marker {
-  color: var(--color-accent);
+  color: var(--board-dark);
 }
 .watch {
   display: flex;
   gap: var(--space-xs);
   align-items: flex-start;
-  margin-top: var(--space-md);
-  padding: var(--space-sm);
-  border-radius: var(--radius-ctl);
-  background: color-mix(in oklab, var(--c-inaccuracy) 8%, transparent);
   font-size: var(--text-sm);
+  color: var(--color-ink-2);
 }
 .watch svg {
-  flex: none;
   margin-top: var(--space-2xs);
 }
-.book-chip {
+
+/* your games from this position */
+.op-next th:first-child,
+.op-next td:first-child {
+  padding-left: 0;
+}
+.op-next th:last-child,
+.op-next td:last-child {
+  padding-right: 0;
+}
+.op-next-mv {
+  white-space: nowrap;
+}
+.op-book {
+  display: inline-flex;
+  vertical-align: middle;
   margin-left: var(--space-xs);
 }
-.op-pad {
-  padding: var(--space-md);
-  font-size: var(--text-sm);
+.op-next-bar {
+  width: 30%;
+  min-width: 72px;
 }
+
+/* recent games: an open ruled table */
+.op-recent-table td:first-child {
+  width: 34px;
+  padding-left: 0;
+}
+.op-recent-table td:last-child {
+  padding-right: 0;
+  white-space: nowrap;
+}
+
+/* the drill */
 .drill-progress {
   display: flex;
   flex-wrap: wrap;
@@ -268,34 +398,128 @@
 .drill-progress .step {
   min-width: 36px;
   padding: var(--space-3xs) var(--space-xs);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-sm);
   background: var(--color-paper-2);
-  color: var(--color-muted);
+  color: var(--color-muted-2);
+  font-family: var(--font-outlier);
   font-size: var(--text-sm);
   text-align: center;
 }
 .drill-progress .step.you {
   color: var(--color-ink);
-  background: color-mix(in oklab, var(--color-accent) 20%, transparent);
+  background: color-mix(in oklab, var(--c-best) 22%, transparent);
 }
 .drill-progress .step.engine {
   color: var(--color-muted);
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .op-item,
+  .op-chip,
+  .line-mv {
+    transition: none;
+  }
+  .op-item:active {
+    transform: none;
+  }
+}
+
+/* ---------------- narrower screens ---------------- */
 @media (max-width: 75rem) {
   .op-study {
     grid-template-columns: minmax(0, 1fr);
   }
   .op-board {
-    max-width: 520px;
+    position: static;
+    max-width: 560px;
   }
 }
 @media (max-width: 60rem) {
   .openings {
     grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-xl);
   }
   .op-list {
     position: static;
     max-height: none;
+    overflow: visible;
+    padding-right: 0;
+  }
+  /* five openings, then the guide; the rest behind "Show all" */
+  .op-list:not(.all) .op-extra {
+    display: none;
+  }
+  .op-show-all {
+    display: inline-flex;
+  }
+  .op-board {
+    max-width: none;
   }
 }
-
+@media (max-width: 40rem) {
+  .op-guide-head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .op-guide-title {
+    flex: none;
+  }
+  .op-figures {
+    justify-content: space-between;
+  }
+  .op-fig {
+    padding: 0 var(--space-md);
+  }
+  .op-fig:first-child .op-big {
+    font-size: var(--text-3xl);
+  }
+  .op-controls {
+    flex-wrap: wrap;
+  }
+  .op-controls .btn-primary {
+    flex: 1 1 100%;
+    justify-content: center;
+    margin-top: var(--space-2xs);
+  }
+  /* recent games stack: result, opponent and date, then the opening */
+  .op-recent-table,
+  .op-recent-table tbody {
+    display: block;
+  }
+  .op-recent-table tr {
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr) auto;
+    grid-template-areas:
+      "res opp date"
+      "res open open";
+    column-gap: var(--space-sm);
+    row-gap: var(--space-3xs);
+    padding: var(--space-sm) 0;
+    border-bottom: var(--rule-hair) solid var(--color-rule-2);
+  }
+  /* .table td is re-padded by responsive.css, which loads later: out-rank it here */
+  .table.op-recent-table td {
+    display: block;
+    padding: 0;
+    border: 0;
+  }
+  .op-recent-table td.op-rc-res {
+    grid-area: res;
+    width: auto;
+  }
+  .op-rc-opp {
+    grid-area: opp;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .op-recent-table td.op-rc-date {
+    grid-area: date;
+    font-size: var(--text-xs);
+  }
+  .op-rc-open {
+    grid-area: open;
+    font-size: var(--text-sm);
+  }
+}
