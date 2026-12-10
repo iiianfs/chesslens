@@ -3,6 +3,7 @@
  * now an open ruled index on the left, an open title with a figures band, the board beside rule-separated sections,
  * one tinted callout for where the user leaves the book. On a phone the guide follows five openings, not fourteen cards.
  * built: the project · redesign: full (openings guide) */
+/* Hallmark · answered F7 · .op-item and .line-mv share the move-button recipe on purpose: they select a line or a move, the same role as .movelist .mv */
 /* ---------------- openings guide: the study list, the study board, the drill ---------------- */
 
 .openings {
@@ -400,7 +401,7 @@
   padding: var(--space-3xs) var(--space-xs);
   border-radius: var(--radius-sm);
   background: var(--color-paper-2);
-  color: var(--color-muted-2);
+  color: var(--color-muted);
   font-family: var(--font-outlier);
   font-size: var(--text-sm);
   text-align: center;
