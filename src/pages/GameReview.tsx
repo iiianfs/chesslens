@@ -18,7 +18,7 @@ import { Area, AreaChart, ReferenceDot, ReferenceLine, ResponsiveContainer, Tool
 import { Board, MiniBoard, type BoardArrow } from '../components/Board'
 import { ClsBadge, Empty, Res, Seg } from '../components/ui'
 import { buildAnalysis, classify, evaluateGame, isSacrifice, replay, winChance } from '../lib/analysis'
-import { getInteractiveEngine, type EngineResult } from '../lib/engine'
+import { getInteractiveEngine, getLiveEngine, type EngineResult } from '../lib/engine'
 import { SPEED_LABEL } from '../lib/stats'
 import { useStore } from '../lib/store'
 import { buildExercises, GAME_MODE } from '../lib/training'
@@ -41,7 +41,8 @@ interface Variation {
 
 type RetryState = { i: number; status: 'idle' | 'checking' | 'correct' | 'wrong'; tried?: string; fen: string }
 
-const LIVE_DEPTH = 16
+/** The live lines keep deepening up to here; each finished depth is drawn as it arrives. */
+const LIVE_DEPTH = 22
 const notable = (c: MoveClass) => !['best', 'excellent', 'good', 'book'].includes(c)
 
 export function GameReview({ id, ply }: { id: string; ply: string | null }) {
@@ -97,19 +98,21 @@ export function ReviewBoard({
 
   const fen = retry ? retry.fen : variation ? (varIdx === 0 ? fens[variation.base] : variation.moves[varIdx - 1].fen) : fens[ply]
 
-  // live multi-line engine for whatever is on the board
+  // live multi-line engine for whatever is on the board: shows a move within moments, then refines it depth by depth;
+  // leaving the position stops its search so the next one starts at once
   useEffect(() => {
     if (!engineOn || !fen) return
     let alive = true
+    let stop = () => {}
     const t = setTimeout(() => {
-      getInteractiveEngine()
-        .evaluate(fen, LIVE_DEPTH, 3)
-        .then((r) => alive && setLive({ fen, r }))
-        .catch(() => {})
-    }, 150)
+      const a = getLiveEngine().analyse(fen, LIVE_DEPTH, 3, (r) => alive && setLive({ fen, r }))
+      a.result.catch(() => {})
+      stop = a.stop
+    }, 60)
     return () => {
       alive = false
       clearTimeout(t)
+      stop()
     }
   }, [fen, engineOn])
 
