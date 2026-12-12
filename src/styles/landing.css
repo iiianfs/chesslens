@@ -35,19 +35,19 @@
 }
 .landing-bar .brand {
   padding: 0;
+  margin: 0;
 }
-.lp-wordmark {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-xs);
-  font-weight: 500;
-  font-size: var(--text-lg);
-  letter-spacing: -0.02em;
-  color: var(--color-ink);
-}
-.lp-wordmark svg {
-  color: var(--color-accent);
-  flex-shrink: 0;
+/* the same board under the lamp as inside the app, centred where the demo board sits */
+.landing::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 900px;
+  z-index: -1;
+  pointer-events: none;
+  background: conic-gradient(var(--checker-ink) 0 25%, transparent 0 50%, var(--checker-ink) 0 75%, transparent 0) top center /
+    calc(var(--checker-square) * 2) calc(var(--checker-square) * 2);
+  mask-image: radial-gradient(55% 60% at 72% 30%, oklch(0% 0 0) 0%, transparent 80%);
 }
 
 /* ---------------- hero ---------------- */

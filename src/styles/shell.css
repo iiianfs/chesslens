@@ -33,9 +33,10 @@
   margin-bottom: var(--space-lg);
   color: var(--color-ink);
   font-family: var(--font-display);
-  font-size: var(--text-xl);
-  font-weight: 600;
-  letter-spacing: -0.045em;
+  font-variation-settings: var(--display-axes);
+  font-size: var(--text-2xl);
+  font-weight: 650;
+  letter-spacing: -0.025em;
   line-height: 1;
 }
 .brand-word {
@@ -43,6 +44,7 @@
 }
 .brand-lens {
   color: var(--color-accent);
+  font-style: italic;
   font-weight: 500;
 }
 .brand:hover .brand-lens {
@@ -112,6 +114,20 @@
   /* the lamp: a soft warm pool of board-wood light above the page */
   background: var(--light-pool), var(--color-paper);
   background-repeat: no-repeat;
+  position: relative;
+  isolation: isolate;
+}
+/* under the lamp lies a board: a faint 8 x 8 pattern that fades out before the content gets busy */
+.main::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(var(--checker-square) * 8);
+  z-index: -1;
+  pointer-events: none;
+  background: conic-gradient(var(--checker-ink) 0 25%, transparent 0 50%, var(--checker-ink) 0 75%, transparent 0) top center /
+    calc(var(--checker-square) * 2) calc(var(--checker-square) * 2);
+  mask-image: radial-gradient(70% 100% at 50% 0%, oklch(0% 0 0) 0%, transparent 85%);
 }
 
 /* ---------------- top bar ---------------- */
@@ -207,7 +223,7 @@
 .page-title {
   font-size: var(--text-page-title);
   line-height: 1;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.03em;
   color: var(--color-ink);
   max-width: none;
 }

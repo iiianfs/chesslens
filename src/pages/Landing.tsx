@@ -1,4 +1,4 @@
-import { Crosshair, Pause, Play, Search, ShieldCheck } from 'lucide-react'
+import { Pause, Play, Search, ShieldCheck } from 'lucide-react'
 import { useEffect, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
 import { Board, MiniBoard } from '../components/Board'
 import { ClsBadge, Seg } from '../components/ui'
@@ -41,9 +41,10 @@ export function Landing() {
   return (
     <div className="landing">
       <header className="landing-bar">
-        <span className="lp-wordmark">
-          <Crosshair size={18} aria-hidden="true" />
-          ChessLens
+        <span className="brand">
+          <span className="brand-word">
+            Chess<span className="brand-lens">Lens</span>
+          </span>
         </span>
       </header>
 

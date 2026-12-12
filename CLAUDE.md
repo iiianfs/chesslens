@@ -27,12 +27,13 @@ Before calling a change done: `npm run lint`, `npm run build`, and look at the s
 
 ## Design
 
-The look was built with the Hallmark skill (dark warm "Rim" theme, one orange accent, Switzer + Geist Mono). The stamp at the top of `src/index.css` records the decisions. The rules the redesign followed:
+The look was built with the Hallmark skill (dark warm "Rim" theme, one orange accent), then given a chess-book voice: Fraunces for page and section titles and the wordmark, Switzer for body text and card titles (h3), Geist Mono for figures; a walnut paper and a faint board pattern under the lamp at the top of each page. The stamp at the top of `src/index.css` records the decisions. The rules the redesign followed:
 
 - Colour comes from data: results, move classes, accuracy.
 - Real positions (`MiniBoard`) stand in for descriptions.
 - No eyebrows, stripe cards, tag pills or stat-card rows.
 - `transform` and `opacity` motion only, with reduced-motion fallbacks.
+- Arrows on the big board are drawn by `BoardArrows` in `Board.tsx`, not by react-chessboard (which keeps only hand-drawn arrows). Use the named tokens `--arrow-best`, `--arrow-engine`, `--arrow-bad`, `--arrow-hint`; `opacity` and `weight` on a `BoardArrow` show confidence and alternative lines.
 
 For a Hallmark pass, name it (`/hallmark audit src` or `/hallmark redesign ...`); `.hallmark/` (git-ignored) holds its log.
 

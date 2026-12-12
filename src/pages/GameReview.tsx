@@ -43,6 +43,10 @@ type RetryState = { i: number; status: 'idle' | 'checking' | 'correct' | 'wrong'
 
 /** The live lines keep deepening up to here; each finished depth is drawn as it arrives. */
 const LIVE_DEPTH = 22
+/** depth at which the engine's arrow reaches full strength */
+const LIVE_FIRM_DEPTH = 18
+/** a second or third engine line gets its own arrow when it is this close to the best, in centipawns */
+const ALT_WITHIN_CP = 40
 const notable = (c: MoveClass) => !['best', 'excellent', 'good', 'book'].includes(c)
 
 export function GameReview({ id, ply }: { id: string; ply: string | null }) {
@@ -278,9 +282,19 @@ export function ReviewBoard({
   }
 
   const arrows: BoardArrow[] = []
-  if (engineOn && liveHere?.best && !retry) arrows.push({ from: liveHere.best.slice(0, 2), to: liveHere.best.slice(2, 4), color: '--arrow-pale-blue' })
   const prevBest = mainInfo?.best && mainInfo.best !== mainMove?.uci ? mainInfo.best : undefined
-  if (showBest && prevBest) arrows.push({ from: prevBest.slice(0, 2), to: prevBest.slice(2, 4), color: '--arrow-green' })
+  if (engineOn && liveHere?.best && !retry) {
+    // the engine's arrow firms up as the search deepens; close alternatives show thinner and fainter
+    const firm = Math.min(1, liveHere.depth / LIVE_FIRM_DEPTH)
+    const top = liveHere.lines[0]
+    liveHere.lines.slice(1).forEach((l, i) => {
+      const u = l.pv[0]
+      if (!u || !top || Math.abs(l.cp - top.cp) > ALT_WITHIN_CP || u === liveHere.best) return
+      arrows.push({ from: u.slice(0, 2), to: u.slice(2, 4), color: '--arrow-engine', weight: 0.68, opacity: (0.42 - i * 0.12) * firm })
+    })
+    arrows.push({ from: liveHere.best.slice(0, 2), to: liveHere.best.slice(2, 4), color: '--arrow-engine', opacity: 0.45 + 0.45 * firm })
+  }
+  if (showBest && prevBest) arrows.push({ from: prevBest.slice(0, 2), to: prevBest.slice(2, 4), color: '--arrow-best' })
 
   const shownEval = liveHere ?? (!variation && !retry ? analysis?.evals[ply] : undefined)
 

@@ -224,7 +224,7 @@ function OpeningGuideView({ pick, row, color, avg }: { pick: Pick; row?: Opening
   const here = useMemo(() => nextMoves(colorGames, line.slice(0, ply)), [colorGames, line, ply])
 
   const arrows: BoardArrow[] = []
-  if (ply < line.length && ucis[ply]) arrows.push({ from: ucis[ply].slice(0, 2), to: ucis[ply].slice(2, 4), color: '--arrow-pale-blue' })
+  if (ply < line.length && ucis[ply]) arrows.push({ from: ucis[ply].slice(0, 2), to: ucis[ply].slice(2, 4), color: '--arrow-engine' })
 
   const sideNote = fromGames
     ? 'No written guide for this one yet: the line below is the one you play most.'
@@ -517,7 +517,7 @@ function LineDrill({ line, ucis, color, onExit }: { line: string[]; ucis: string
   }
 
   const arrows: BoardArrow[] =
-    hint && myTurn && ucis[ply] ? [{ from: ucis[ply].slice(0, 2), to: ucis[ply].slice(2, 4), color: '--arrow-yellow' }] : []
+    hint && myTurn && ucis[ply] ? [{ from: ucis[ply].slice(0, 2), to: ucis[ply].slice(2, 4), color: '--arrow-hint' }] : []
   const mine = line.filter((_, i) => (i % 2 === 0) === (color === 'white')).length
 
   return (

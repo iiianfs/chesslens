@@ -40,6 +40,7 @@ a:hover {
 }
 .serif {
   font-family: var(--font-display);
+  font-variation-settings: var(--display-axes);
   font-weight: var(--display-weight);
   color: var(--color-ink);
 }

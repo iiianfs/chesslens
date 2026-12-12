@@ -8,14 +8,14 @@
   --color-error: oklch(72% 0.15 27); --color-success: oklch(76% 0.13 150);
   --container: 1440px; --gutter: 64px; --gap-columns: 32px; --section-gap-s: 120px; --section-gap: 144px; --section-gap-l: 176px;
   --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
-  --color-paper: oklch(10% 0.009 70); --color-paper-2: oklch(14.5% 0.012 70); --color-paper-3: oklch(6.5% 0.007 75);
+  --color-paper: oklch(14% 0.014 58); --color-paper-2: oklch(18.5% 0.017 58); --color-paper-3: oklch(10.5% 0.011 60);
   --color-ink: oklch(94% 0.010 80); --color-ink-2: oklch(84% 0.011 80); --color-muted: oklch(68% 0.012 80); --color-muted-2: oklch(50% 0.010 80);
-  --color-rule: oklch(25% 0.010 78); --color-rule-2: oklch(16% 0.009 78);
+  --color-rule: oklch(29% 0.016 60); --color-rule-2: oklch(20% 0.014 60);
   --color-accent: oklch(72% 0.17 45); --color-accent-ink: oklch(10% 0.02 45); --color-accent-2: oklch(74% 0.12 250); --color-focus: oklch(78% 0.15 45);
-  --font-display: "Switzer", ui-sans-serif, system-ui, sans-serif; --font-body: var(--font-display);
+  --font-display: "Fraunces", ui-serif, Georgia, serif; --font-body: "Switzer", ui-sans-serif, system-ui, sans-serif;
   --font-outlier: "Geist Mono", ui-monospace, monospace;
   --radius-card: 14px; --radius-pill: 999px; --radius-ctl: 9px; --radius-sm: 6px; --rule-hair: 1px; --shadow-card: none;
-  --tracking-display: -0.04em; --display-weight: 500;
+  --tracking-display: -0.02em; --display-weight: 600;
 }
 /* ChessLens: chess-specific roles, on the Rim scale */
 :root {
@@ -30,12 +30,12 @@
   --sq-check: rgba(255, 0, 0, 1);
   --sq-check-mid: rgba(231, 0, 0, 1);
   --sq-check-edge: rgba(169, 0, 0, 0);
-  /* chessground brushes */
-  --arrow-green: rgba(21, 120, 27, 0.8);
-  --arrow-red: rgba(136, 32, 32, 0.8);
-  --arrow-blue: rgba(0, 48, 136, 0.8);
-  --arrow-pale-blue: rgba(0, 48, 136, 0.5);
-  --arrow-yellow: rgba(230, 143, 0, 0.8);
+  /* arrows: named for what they mean, in the move-class hues, dark enough to hold on both square colours */
+  --arrow-best: oklch(63% 0.19 145);
+  --arrow-engine: oklch(62% 0.17 248);
+  --arrow-bad: oklch(58% 0.21 25);
+  --arrow-hint: oklch(80% 0.16 78);
+  --arrow-shadow: oklch(14% 0.02 60 / 0.6);
   --piece-white: oklch(94% 0.010 80);
   --piece-black: oklch(22% 0.010 78);
 
@@ -54,8 +54,8 @@
   --c-miss: oklch(68% 0.16 15);
   --c-blunder: oklch(64% 0.20 25);
   --c-ink: oklch(12% 0.01 78);
-  --color-panel: oklch(12.8% 0.013 68);
-  --color-panel-hover: oklch(15.5% 0.016 68);
+  --color-panel: oklch(16.8% 0.017 58);
+  --color-panel-hover: oklch(19.5% 0.02 58);
   --glow-accent: 0 0 0 1px color-mix(in oklab, var(--color-accent) 50%, transparent), 0 8px 28px -8px color-mix(in oklab, var(--color-accent) 55%, transparent);
   --lift: 0 14px 34px -18px oklch(0% 0 0 / 0.8);
   --shadow-badge: inset 0 -2px 0 oklch(0% 0 0 / 0.18), 0 1px 2px oklch(0% 0 0 / 0.5);
@@ -68,7 +68,12 @@
   --color-select: color-mix(in oklab, var(--color-accent) 15%, transparent);
   --color-hover: color-mix(in oklab, var(--board-light) 6%, var(--color-panel));
   --rule-soft: color-mix(in oklab, var(--color-rule) 70%, transparent);
-  --text-page-title: clamp(2rem, 1.4rem + 2.2vw, 2.9rem);
+  /* the book voice: Fraunces, soft and slightly wonky at display sizes; Switzer stays the reading face */
+  --display-axes: "SOFT" 60, "WONK" 0;
+  /* the signature: a board pattern under the lamp, felt more than seen */
+  --checker-square: 56px;
+  --checker-ink: color-mix(in oklab, var(--board-light) 4.5%, transparent);
+  --text-page-title: clamp(2.2rem, 1.5rem + 2.4vw, 3.2rem);
   --text-figure: clamp(1.9rem, 1.5rem + 1.4vw, 2.6rem);
   --tabbar-h: 60px;
   --press-scale: 0.97;

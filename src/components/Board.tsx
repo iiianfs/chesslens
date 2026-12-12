@@ -1,5 +1,5 @@
 import { Chess, type Square } from 'chess.js'
-import { memo, useMemo, useState, type CSSProperties } from 'react'
+import { memo, useId, useMemo, useState, type CSSProperties } from 'react'
 import { Chessboard, defaultArrowOptions, defaultPieces } from 'react-chessboard'
 import type { Color, MoveClass } from '../lib/types'
 import { ClsBadge } from './ui'
@@ -8,8 +8,12 @@ import { tint, tok } from './helpers'
 export interface BoardArrow {
   from: string
   to: string
-  /** a colour token name such as --arrow-green, resolved at render */
+  /** a colour token name such as --arrow-best */
   color: string
+  /** 0..1, default 1: the engine's arrow firms up as its search deepens */
+  opacity?: number
+  /** shaft and head size, relative to the default (1); alternative lines draw thinner */
+  weight?: number
 }
 
 /** Lichess (chessground) square marks, on the brown board with the cburnett pieces. */
@@ -23,14 +27,15 @@ const CHECK = 'radial-gradient(ellipse at center, var(--sq-check) 0%, var(--sq-c
 const ARROW_OPTIONS = () => ({
   ...defaultArrowOptions,
   colors: {
-    default: tok('--arrow-green'),
-    shift: tok('--arrow-red'),
-    ctrl: tok('--arrow-red'),
-    alt: tok('--arrow-blue'),
-    meta: tok('--arrow-yellow'),
+    default: tok('--arrow-best'),
+    shift: tok('--arrow-bad'),
+    ctrl: tok('--arrow-bad'),
+    alt: tok('--arrow-engine'),
+    meta: tok('--arrow-hint'),
   },
-  opacity: 1,
-  activeOpacity: 0.9,
+  arrowWidthDenominator: 4.5,
+  opacity: 0.85,
+  activeOpacity: 0.7,
 })
 
 const FILES = 'abcdefgh'
@@ -128,7 +133,6 @@ export function Board({
           position: fen,
           boardOrientation: orientation,
           allowDragging: !!onMove,
-          arrows: arrows.map((a) => ({ startSquare: a.from, endSquare: a.to, color: tok(a.color) || a.color })),
           arrowOptions: ARROW_OPTIONS(),
           squareStyles,
           darkSquareStyle: { backgroundColor: 'var(--board-dark)' },
@@ -152,6 +156,7 @@ export function Board({
             : undefined,
         }}
       />
+      <BoardArrows arrows={arrows} orientation={orientation} />
       {badge && badgePos && (
         <span
           className="board-badge"
@@ -163,6 +168,86 @@ export function Board({
         </span>
       )}
     </div>
+  )
+}
+
+/* ---------------- arrows ---------------- */
+
+/** Centre of a square in board units (the board is 8 x 8, a8 top-left from White's side). */
+function squareCentre(square: string, orientation: Color) {
+  const p = squarePos(square, orientation)
+  return p ? { x: p.x / 12.5 + 0.5, y: p.y / 12.5 + 0.5 } : undefined
+}
+
+const SHAFT = 0.2
+const HEAD_W = 0.56
+const HEAD_L = 0.44
+/** the tip stops short of the target's centre, so the piece there stays readable */
+const TIP_INSET = 0.14
+
+/**
+ * Engine and hint arrows, drawn by us rather than the board library: a round-capped shaft with a notched head,
+ * knight moves bent into their L, a soft shadow so they read on light and dark squares alike.
+ * Each arrow is one group, so its opacity applies once (no darker overlap where shaft meets head).
+ */
+function BoardArrows({ arrows, orientation }: { arrows: BoardArrow[]; orientation: Color }) {
+  const uid = useId().replace(/:/g, '')
+  const shapes = arrows.flatMap((a) => {
+    const from = squareCentre(a.from, orientation)
+    const to = squareCentre(a.to, orientation)
+    if (!from || !to || a.from === a.to) return []
+    const k = a.weight ?? 1
+    const dx = to.x - from.x
+    const dy = to.y - from.y
+    const knight = (Math.abs(dx) === 1 && Math.abs(dy) === 2) || (Math.abs(dx) === 2 && Math.abs(dy) === 1)
+    // a knight goes along its long leg first, then turns
+    const corner = knight ? (Math.abs(dx) > Math.abs(dy) ? { x: to.x, y: from.y } : { x: from.x, y: to.y }) : undefined
+    const base = corner ?? from
+    const len = Math.hypot(to.x - base.x, to.y - base.y)
+    const ux = (to.x - base.x) / len
+    const uy = (to.y - base.y) / len
+    const tip = { x: to.x - ux * TIP_INSET, y: to.y - uy * TIP_INSET }
+    const hl = HEAD_L * k
+    const hw = (HEAD_W * k) / 2
+    const neck = { x: tip.x - ux * hl, y: tip.y - uy * hl }
+    const notch = { x: neck.x + ux * hl * 0.22, y: neck.y + uy * hl * 0.22 }
+    const end = { x: tip.x - ux * hl * 0.6, y: tip.y - uy * hl * 0.6 }
+    const f = (n: number) => n.toFixed(3)
+    const shaft = `M${f(from.x)} ${f(from.y)}${corner ? ` L${f(corner.x)} ${f(corner.y)}` : ''} L${f(end.x)} ${f(end.y)}`
+    const head = [
+      tip,
+      { x: neck.x - uy * hw, y: neck.y + ux * hw },
+      notch,
+      { x: neck.x + uy * hw, y: neck.y - ux * hw },
+    ]
+      .map((p) => `${f(p.x)},${f(p.y)}`)
+      .join(' ')
+    return [{ key: `${a.from}${a.to}${a.color}`, a, k, from, shaft, head }]
+  })
+  if (!shapes.length) return null
+  return (
+    <svg className="board-arrows" viewBox="0 0 8 8" aria-hidden="true">
+      <defs>
+        <filter id={`arrow-shadow-${uid}`} x="-10%" y="-10%" width="120%" height="120%">
+          <feDropShadow dx="0" dy="0.035" stdDeviation="0.04" />
+        </filter>
+      </defs>
+      {shapes.map(({ key, a, k, from, shaft, head }) => (
+        <g
+          key={key}
+          className="board-arrow"
+          filter={`url(#arrow-shadow-${uid})`}
+          style={{
+            color: `var(${a.color})`,
+            opacity: a.opacity ?? 1,
+            transformOrigin: `${from.x}px ${from.y}px`,
+          }}
+        >
+          <path d={shaft} strokeWidth={SHAFT * k} />
+          <polygon points={head} />
+        </g>
+      ))}
+    </svg>
   )
 }
 

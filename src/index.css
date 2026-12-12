@@ -8,6 +8,7 @@
 /* Hallmark · reworded handlers, behaviour kept · demo pager dots became move buttons (setI), hover pause became hover+focus pause (setHovered), the picker's opponent button merged into the row button (open), Seg option lists rewritten in place */
 /* Hallmark · dropped "ranked by impact", "moving average", insight topic tags, "Recommended" pills, the "Exercise" column head · 54/63 name sub-labels and pills; recommendation is carried by order and emphasis */
 /* Hallmark · pre-emit critique: P4 H4 E4 S3 R4 V4 · weakest: S, the move classes need ten hues; they live only on badges, squares and counts, never on chrome */
+/* By request 2026-12-12 ("the site looks boring, give it more identity"), outside a Hallmark pass: Fraunces (soft) for page and section titles and the wordmark, "Lens" in italic; Switzer stays the body and card-title face; paper warmed to walnut; a faint 8 x 8 board pattern under the lamp at the top of every page; engine and hint arrows drawn by Board.tsx (notched head, knight L, shadow, depth-weighted opacity) in named tokens --arrow-best/-engine/-bad/-hint */
 @import url("./tokens.css");
 @import url("./base.css");
 

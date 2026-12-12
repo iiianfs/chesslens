@@ -203,13 +203,13 @@ export function ExercisePlayer({
   const arrows: BoardArrow[] = []
   const highlights: Record<string, CSSProperties> = {}
   const showSolution = (status === 'revealed' || status === 'timeout') && solution?.best
-  if (showSolution) arrows.push({ from: solution!.best!.slice(0, 2), to: solution!.best!.slice(2, 4), color: '--arrow-green' })
+  if (showSolution) arrows.push({ from: solution!.best!.slice(0, 2), to: solution!.best!.slice(2, 4), color: '--arrow-best' })
   if (line.length === 0 && (status === 'idle' || status === 'thinking' || showSolution)) {
-    arrows.push({ from: ex.playedUci.slice(0, 2), to: ex.playedUci.slice(2, 4), color: '--arrow-red' })
+    arrows.push({ from: ex.playedUci.slice(0, 2), to: ex.playedUci.slice(2, 4), color: '--arrow-bad' })
   }
   if (hint >= 1 && solution?.best && status === 'idle') highlights[solution.best.slice(0, 2)] = squareHighlight('--color-accent')
   if (hint >= 2 && solution?.best && status === 'idle')
-    arrows.push({ from: solution.best.slice(0, 2), to: solution.best.slice(2, 4), color: '--arrow-yellow' })
+    arrows.push({ from: solution.best.slice(0, 2), to: solution.best.slice(2, 4), color: '--arrow-hint' })
   if (tried) {
     const tone = status === 'wrong' ? '--c-blunder' : '--c-best'
     highlights[tried.slice(0, 2)] = squareHighlight(tone)
